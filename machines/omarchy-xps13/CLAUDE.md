@@ -23,11 +23,11 @@ Edit it in the repo and push to GitLab before and after, like any config.
   starship, hooks, plugins, themes): load the `omarchy` skill first. Never edit
   `/usr/share/omarchy`; override in `~/.config` and validate with
   `hyprctl reload && hyprctl configerrors`.
-- A process that crashed or vanished: load the `diagnose-crash` skill and start
-  from `coredumpctl`.
-- Diagnostics without root: `omarchy-debug --no-sudo --print` (the binary; the
-  `omarchy debug` dispatcher rejects the flags on 4.5.0), `inxi -Fxxxz --no-sudo`,
-  `hyprctl monitors`, `hyprctl devices`, `boltctl list`, `sensors`.
+- A process that crashed or vanished: load the `omarchy-diagnose-crash` skill
+  and start from `coredumpctl`.
+- Diagnostics without root: `omarchy-debug --no-sudo --print`,
+  `inxi -Fxxxz --no-sudo`, `hyprctl monitors`, `hyprctl devices`,
+  `boltctl list`, `sensors`.
 - Packages: `omarchy update` for the system, `omarchy pkg add` / `pacman` for
   packages, `yay` only for AUR. Never `brew`. User services via `systemctl --user`.
 - Root is needed for `dmidecode`, `smartctl`, `nvme smart-log`, `snapper list`,
@@ -39,19 +39,22 @@ Edit it in the repo and push to GitLab before and after, like any config.
 
 ## Machine Profile
 
-Surveyed 2026-11-08 without root; firmware, battery, disk, network and boot-log
-lines refreshed 2026-11-21. Refresh with `omarchy-debug --no-sudo --print`
-(call the binary directly: on 4.5.0 the `omarchy debug` dispatcher rejects the
-flags the shipped skill prescribes), `inxi -Fxxxz --no-sudo`, `hyprctl monitors`,
-`hyprctl devices`, `lsusb -t`, `boltctl list`, `bluetoothctl devices Connected`,
-`pacman -Qe`.
+Surveyed 2026-11-08 without root; refreshed 2026-12-05 after the update to
+Omarchy 4.6.0 (versions, display manager, swap, battery, disk, network,
+software, services and boot log). Refresh with `omarchy-debug --no-sudo --print`
+(`omarchy debug --no-sudo --print` works too since 4.6.0),
+`inxi -Fxxxz --no-sudo`, `hyprctl monitors`, `hyprctl devices`, `lsusb -t`,
+`boltctl list`, `bluetoothctl devices Connected`, `pacman -Qe`.
 
 **Identity and firmware**
 - Dell XPS 13 9350, board `0MMW13` rev A01, SKU `0CC9`. BIOS 1.26.0
   (2026-09-21, installed through fwupd on 2026-11-21). UEFI 2.70, Secure Boot
   off, TPM 2.0 (`/dev/tpm0`), measured UKI.
-- Omarchy 4.5.0-3 (`omarchy-version`), kernel `linux-omarchy` 7.2.15, systemd 262,
-  Hyprland 0.56.2 under uwsm, SDDM display manager, Limine 12.9.4 bootloader.
+- Omarchy 4.6.0-1 (`omarchy-version`), kernel `linux-omarchy` 7.3.6-11, systemd 262,
+  Hyprland 0.57.2 under uwsm, greetd display manager (SDDM is still installed
+  but disabled since 4.6.0), Limine 12.11.3 bootloader. `omarchy-boot-secure`,
+  `sbctl` and `systemd-boot-omarchy-signed` are installed but Secure Boot
+  stays off.
 - Locale `en_US.UTF-8`, keyboard `fr` (console, X11 and Hyprland, option
   `omarchy:shift_caps_compose`), time zone Europe/Luxembourg, NTP on.
 - Fingerprint reader enrolled for `fxmartin` (Goodix MOC, right index finger).
@@ -70,23 +73,24 @@ flags the shipped skill prescribes), `inxi -Fxxxz --no-sudo`, `hyprctl monitors`
 - NPU: Intel AI Boost present (`intel_vpu`, `/dev/accel/accel0`), idle at survey.
 
 **Storage and boot**
-- SK hynix PVC10 1024 GB NVMe (DRAM-less, PCIe 4.0 x4, firmware 61001171), 30 °C.
+- SK hynix PVC10 1024 GB NVMe (DRAM-less, PCIe 4.0 x4, firmware 61001171), 31 °C.
   SMART needs root (`smartctl`, `nvme smart-log`).
 - GPT: `nvme0n1p1` 2 GiB vfat `/boot`; `nvme0n1p2` LUKS → `/dev/mapper/root`
   btrfs, subvolume `@` on `/` plus `/home`, `/var/log`, `/var/cache/pacman/pkg`.
-  ~234 GiB used of 952 GiB. Snapper snapshots synced to Limine
+  ~255 GiB used of 952 GiB. Snapper snapshots synced to Limine
   (`limine-snapper-sync`); `snapper list` needs root.
-- Swap: 31 GiB zram (zstd, priority 100) + 31 GiB `/swap/swapfile` (priority 0)
+- Swap: 8 GiB zram (lzo-rle, priority 100) + 31 GiB `/swap/swapfile` (priority 0)
   with `resume=` on the kernel cmdline, so hibernate to the swapfile is
-  configured; hibernate image ~12 GiB. Swappiness 150, cache-pressure 50.
-  Suspend is s2idle.
+  configured. Swappiness 1, cache-pressure 100. Suspend is s2idle. Before
+  4.6.0 this was 31 GiB zstd zram with swappiness 150 and cache-pressure 50;
+  the zram drop-in is now `/usr/lib/systemd/zram-generator.conf.d/90-omarchy.conf`.
 
 **Display, audio, camera, input**
 - Internal panel eDP-1: LG Display 13.4" 1920x1200 @ 120 Hz (60 Hz available),
   scale 1.25 set in `~/.config/hypr/monitors.lua`, sRGB preset. Three DP
   outputs (`DP-1..3`) exist through USB-C, none connected.
 - Audio: Intel HD Audio over SoundWire (`sof-audio-pci-intel-lnl`), PipeWire
-  1.6.9 + WirePlumber 0.5.18. Sinks: speaker (default) and three HDMI/DP;
+  1.6.12 + WirePlumber 0.5.19. Sinks: speaker (default) and three HDMI/DP;
   source: SoundWire microphone array.
 - Camera: OmniVision OV02C10 on Intel IPU7 (`intel-ipu7`, libcamera). The USB
   device "SLS Lattice AI USB 2.0" is the internal camera's USBIO bridge, not a
@@ -100,21 +104,22 @@ flags the shipped skill prescribes), `inxi -Fxxxz --no-sudo`, `hyprctl monitors`
   (`btintel_pcie`, `hci0`, adapter name `omarchy-xps13`).
 - Ports: two USB-C / Thunderbolt 4 (USB4) ports (`00:07.0`, `00:07.2`, Intel
   Gen16 controllers via `bolt`). No USB-A, HDMI or Ethernet on the chassis.
-- Battery: Dell `J7H5M58C` 54 Wh Li-polymer, 47 cycles, health ~100 %,
-  adaptive charge window 50–90 %. Two fans (max 6800 / 6500 rpm), readable via
-  `dell_smm_hwmon`; `sensors` covers CPU, NVMe, Wi-Fi and chassis temperatures.
+- Battery: Dell `J7H5M58C` 54 Wh Li-polymer, 52 cycles, health ~93 %
+  (50.2 of 54.1 Wh, per `upower`), adaptive charge window 50–90 %. Two fans
+  (max 6800 / 6500 rpm), readable via `dell_smm_hwmon`; `sensors` covers CPU, NVMe, Wi-Fi and chassis temperatures.
 
 **Peripherals (state at survey)**
 - Nothing external attached: on battery, both USB-C ports empty, only internal
   USB devices (camera bridge, Goodix fingerprint). All Thunderbolt DP outputs
   disconnected.
 - Known dock: Ugreen TBT5 Docking Station 17-in-1 (USB4), authorised in `bolt`
-  with `iommu` policy, last connected 2026-11-05.
-- Bluetooth pairings include François-Xavier's AirPods, iPad mini 7, Plaud Note
-  Pro, Samsung The Frame 55, several Schneider BLE devices and a Hue Signe
-  gradient floor lamp. None connected at survey time.
-- Network: Wi-Fi on `FRITZ!Box 7490`, 5 GHz channel 100, 80 MHz, WPA2 at
-  survey; on `Athens`, 5 GHz channel 36, WPA2/WPA3 on 2026-11-21.
+  with `iommu` policy, last connected 2026-11-12.
+- Bluetooth: only François-Xavier's AirPods are paired. Known devices include
+  iPad mini 7, Plaud Note Pro, Samsung The Frame 55, a RingConn Gen3, several
+  Schneider BLE devices and a Hue Signe gradient floor lamp. None connected
+  at survey time.
+- Network: Wi-Fi on `FRITZ!Box 4690 LT` (replaced the 7490), 5 GHz channel 40,
+  WPA2/WPA3 on 2026-12-05.
   Tailscale up as `omarchy-xps13`; active peers at survey: `home-lab`,
   `macbook-pro-m3-max`, `dev-server`, `hermes-agent`, `nas-luxembourg`.
   `gitlab.test` resolves through the tailnet (split DNS).
@@ -129,7 +134,8 @@ flags the shipped skill prescribes), `inxi -Fxxxz --no-sudo`, `hyprctl monitors`
   Hooks: `~/.config/omarchy/hooks/{battery-low,font-set,post-boot,post-update,pre-refresh-pacman,theme-set}.d`.
   Plugins: `~/.config/omarchy/plugins/` (`fxmartin.acm`, `fxmartin.stats`,
   `nixfred.infomarchy`, `jankeesvw.time-machine`, `io.github.thisisgm.omapods`,
-  `akshar.radio-atlas`, `voice.indicator`, `voice.orb`). Menu extension:
+  `akshar.radio-atlas`, `voice.indicator`, `voice.orb`, `io.voxtype.settings`,
+  `omamessages`). Menu extension:
   `~/.config/omarchy/extensions/omarchy-menu.jsonc`. Themes: `themes/`,
   `themed/` templates, background set `flexoki-light`, branding in `branding/`.
 - Shipped defaults for every app live in `/usr/share/omarchy/config/<app>`;
@@ -138,8 +144,8 @@ flags the shipped skill prescribes), `inxi -Fxxxz --no-sudo`, `hyprctl monitors`
 - Terminal Foot (`~/.config/foot/foot.ini`), bash 5 + starship
   (`~/.config/starship.toml`), editor `omarchy-launch-editor` → Neovim 0.12
   (`omarchy-nvim`). Input method fcitx5 with mozc, chewing, hangul add-ons.
-- The `omarchy` CLI has 40+ groups (`omarchy commands --all`, `omarchy debug`,
-  `omarchy theme set`, `omarchy bar put`); 574 `omarchy-*` scripts are on PATH.
+- The `omarchy` CLI has 81 groups (`omarchy commands --all`, `omarchy debug`,
+  `omarchy theme set`, `omarchy bar put`); 703 `omarchy-*` scripts are on PATH.
 - Claude Code: `~/.claude/{CLAUDE.md,agents,commands,hooks,docs,keybindings.json,reference-docs,statusline-command.sh}`
   are symlinks into `~/Work/claude-code-config`. `~/.claude/settings.json` is a
   per-machine real file. A second copy of the repo exists at
@@ -147,54 +153,70 @@ flags the shipped skill prescribes), `inxi -Fxxxz --no-sudo`, `hyprctl monitors`
   `~/Work` the same day, then deleted); `~/Work` is the only checkout. Other
   agent homes: `~/.codex`, `~/.config/Codex`, `~/.config/opencode`, `~/.gemini`,
   `~/.hermes`.
-- Omarchy ships three agent skills in `/usr/share/omarchy/default/agents/skills`:
+- Omarchy 4.6.0 ships seven agent skills in `/usr/share/omarchy/default/agents/skills`:
   `omarchy` (desktop and `~/.config` customisation, required for any such
-  edit), `omarchy-app` (Qt app scaffold) and `diagnose-crash` (coredumps). Codex
-  gets all three via `~/.agents/skills`. Since 2026-11-08 `./install.sh --core`
-  links all three into `~/.claude/skills` as well (`link_distro_skills` in
+  edit), `omarchy-diagnose-crash` (coredumps), `omarchy-contribute` (upstream
+  bugs and PRs) and `omarchy-make-app`, `-make-game`, `-make-plugin`,
+  `-make-theme`. 4.5.0 had three, named `omarchy`, `omarchy-app` and
+  `diagnose-crash`. Codex gets them via `~/.agents/skills`. Since 2026-11-08
+  `./install.sh --core` links them all into `~/.claude/skills` as well (`link_distro_skills` in
   `install/core.sh`; the old #694 name-based exclusion of `omarchy` and
   `diagnose-crash` is gone). `--uninstall` removes only those links.
 
-**Installed software** (pacman: 1294 packages, 236 explicit, 1 AUR
-`cellar-hifi`; no Flatpak; repos are Omarchy stable only, `pkgs.omarchy.org`
+**Installed software** (pacman: 1339 packages, 261 explicit, 3 foreign
+`cellar-hifi`, `en-croissant-bin`, `stockfish`; no Flatpak; repos are Omarchy stable only, `pkgs.omarchy.org`
 and `stable-mirror.omarchy.org`)
-- Omarchy apps: hype, monologue, omacut, omawrite, omasnap, omacalc, owe +
-  owe-lockfeed, signed, tobi-try, gliff, cliamp, herdr, omarchy-settings,
+- Omarchy apps: hype, monologue, omacut, omawrite, omasnap, omacalc, omaview,
+  folio, owe + owe-lockfeed, signed, tobi-try, gliff, cliamp, herdr, fantasi,
+  flowtunes, omarchy-settings, omarchy-local-ai, omarchy-screensaver,
   omarchy-hyprland-titlebars, quickshell.
-- Desktop: Chromium (default browser through `omarchy-browser`), 1Password +
-  CLI, Obsidian, LibreOffice Fresh, Calibre, Kdenlive, OBS Studio, Pinta,
-  Xournal++, Anki, Nautilus, Evince, gThumb, imv, mpv, Moonlight, LocalSend,
-  Geary, Claude Desktop, Codex Desktop, Hermes Desktop, Zed, Proton VPN,
-  NordVPN, Tailscale, Syncthing, system-config-printer/CUPS.
+- Desktop: Chromium (default browser through `omarchy-browser`), Google
+  Chrome, 1Password + CLI, Obsidian, LibreOffice Fresh, Calibre, Kdenlive,
+  OBS Studio, Pinta, Xournal++, Anki, Papers, Foliate, gThumb, mpv, Moonlight,
+  LocalSend, Geary, Telegram Desktop, Claude Desktop, Codex Desktop, Hermes
+  Desktop, Zed, Proton VPN, Tailscale, Syncthing, system-config-printer/CUPS,
+  En Croissant + Stockfish + chess-tui. Nautilus, Evince and imv were removed
+  with 4.6.0; NordVPN is gone.
 - Web apps (Chromium `--app`): Basecamp, Discord, Google Messages / Maps /
   Contacts / Photos, Hetzner Cloud, YouTube, Teams, WhatsApp, X, Tailscale,
-  HEY, Zoom, and the local `sdlc` dashboard.
+  HEY, Zoom, Game Vibes, and the local `sdlc` dashboard.
 - Dev: git 2.56, gh, glab, lazygit, lazydocker, Neovim, tmux, Docker 29 +
   compose + buildx (daemon inactive; socket needs the `docker` group), Podman 6
-  + podman-compose, clang/llvm 23, cmake, ninja, JDK 21 and 27, .NET 10,
-  Ruby 3.4, Lua 5.1 + luarocks, Qt 6 tools, tree-sitter, shellcheck, bats.
-  Via mise: claude 2.1.319, codex 0.167.0, bun 1.3.14, node 26, python 3.14,
-  uv 0.13; also amp, antigravity-cli, basecamp (lazy). No Rust or Go toolchain.
+  + podman-compose, clang/llvm 23, cmake, ninja, JDK 21 and 27, .NET runtime,
+  Ruby 3.4, Lua 5.1 + luarocks, Qt 6 tools, tree-sitter, shellcheck, bats,
+  playwright-cli. From pacman since 4.6.0: `claude-code` 2.1.337,
+  `openai-codex` 0.174.0, `opencode`, `pi-coding-agent`, python 3.14, uv 0.13
+  (`claude` and `codex` resolve through
+  `~/.local/state/omarchy/agent-accounts/bin`). Via mise: bun 1.3.14,
+  node 26.14, go 1.27.4, rust 1.98.1, typst 0.15.1, gh, just.
 - AI / local inference: ollama (installed, not running), whisper-cpp with
   `whisper-server.service`, voxtype, omarchy-voice, ggml-vulkan.
 - Security / system: ufw active (+ ufw-docker), sshd active, gnome-keyring,
   fprintd, gitleaks, osv-scanner, restic, smartmontools, snapper, zram-generator,
   bolt, fwupd, intel-ucode, android-tools.
 - User services running: syncthing, omarchy-tailscale-receive, whisper-server,
-  voxtype, omarchy-voice, cellar, acmd, owed, librepods, bt-agent,
-  xps-nas-backup-tunnel, omarchy-crash-watch, omarchy-sleep-lock.
+  voxtype, omarchy-voice, cellar, acmd, owed, librepods, bt-agent, hypridle,
+  omarchy-fcitx5, omarchy-browser-prewarm, omarchy-crash-watch,
+  omarchy-sleep-lock. `xps-nas-backup-tunnel` is static and starts on demand.
 - System services running: NetworkManager + wpa_supplicant, tailscaled,
-  bluetooth, bolt, cups, avahi, sshd, nordvpnd, proton VPN, thermald,
-  intel_lpmd, power-profiles-daemon, upower, udisks2, sddm, systemd-resolved,
-  systemd-oomd.
+  bluetooth, bolt, cups, avahi, sshd, proton VPN, thermald, intel_lpmd,
+  power-profiles-daemon, upower, udisks2, greetd, limine-snapper-sync,
+  rtkit-daemon, systemd-resolved, systemd-oomd. `rtkit` is explicitly
+  installed again (it had been removed after it got voxtype and WirePlumber
+  killed).
 
-**Observed in the logs** (2026-11-21, first boot on BIOS 1.26.0): `sshd` fails
+**Observed in the logs** (2026-12-05, first boots on Omarchy 4.6.0): `sshd` fails
 its first start at every boot because `ListenAddress` is the tailnet IP and it
 is not assigned yet; `Restart=on-failure` brings it up about 5 s later (six
-failures on 2026-11-08, one on 2026-11-21; omarchy-install issue #2).
-`bluetoothd` logged ~16,500 "Unable to register device interface" errors on
-2026-11-14..16 and has been quiet since. `gkr-pam: couldn't unlock the login
-keyring` at boot is expected with SDDM autologin. `cos-push` occasionally fails
+failures on 2026-11-08, one on 2026-11-21, one on 2026-12-05; omarchy-install
+issue #2). `bluetoothd` logged ~16,500 "Unable to register device interface"
+errors on 2026-11-14..16 and is at it again: about 1,800 between 2026-12-01
+and 2026-12-05, all for address `00:00:00:00:00:00`. `gkr-pam: couldn't unlock
+the login keyring` at boot was expected with SDDM autologin; not re-checked
+under greetd. `mkinitcpio` warns "Possibly missing firmware" for
+`xhci_pci_renesas` and `qat_6xxx` on every kernel or initramfs rebuild; this
+machine has neither device, neither module is loaded and the kernel log shows
+no firmware load failure, so the warnings are noise. `cos-push` occasionally fails
 on a run and succeeds on the next.
 
 **Needs root on this machine (ask first)**: `dmidecode`, `smartctl` /
