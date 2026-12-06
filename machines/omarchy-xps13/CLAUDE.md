@@ -41,7 +41,8 @@ Edit it in the repo and push to GitLab before and after, like any config.
 
 Surveyed 2026-11-08 without root; refreshed 2026-12-05 after the update to
 Omarchy 4.6.0 (versions, display manager, swap, battery, disk, network,
-software, services and boot log). Refresh with `omarchy-debug --no-sudo --print`
+software, services and boot log) and 2026-12-06 after a 24 h checkup (user
+services, Bluetooth and keyring log notes). Refresh with `omarchy-debug --no-sudo --print`
 (`omarchy debug --no-sudo --print` works too since 4.6.0),
 `inxi -Fxxxz --no-sudo`, `hyprctl monitors`, `hyprctl devices`, `lsusb -t`,
 `boltctl list`, `bluetoothctl devices Connected`, `pacman -Qe`.
@@ -194,10 +195,12 @@ and `stable-mirror.omarchy.org`)
 - Security / system: ufw active (+ ufw-docker), sshd active, gnome-keyring,
   fprintd, gitleaks, osv-scanner, restic, smartmontools, snapper, zram-generator,
   bolt, fwupd, intel-ucode, android-tools.
-- User services running: syncthing, omarchy-tailscale-receive, whisper-server,
-  voxtype, omarchy-voice, cellar, acmd, owed, librepods, bt-agent, hypridle,
-  omarchy-fcitx5, omarchy-browser-prewarm, omarchy-crash-watch,
-  omarchy-sleep-lock. `xps-nas-backup-tunnel` is static and starts on demand.
+- User services running: syncthing, omarchy-tailscale-receive, voxtype,
+  cellar, acmd, owed, librepods, bt-agent, hypridle, omarchy-fcitx5,
+  omarchy-browser-prewarm, omarchy-crash-watch, omarchy-sleep-lock.
+  `xps-nas-backup-tunnel` is static and starts on demand. `whisper-server`
+  and `omarchy-voice` were stopped by hand on 2026-12-05 and both units are
+  disabled.
 - System services running: NetworkManager + wpa_supplicant, tailscaled,
   bluetooth, bolt, cups, avahi, sshd, proton VPN, thermald, intel_lpmd,
   power-profiles-daemon, upower, udisks2, greetd, limine-snapper-sync,
@@ -205,15 +208,19 @@ and `stable-mirror.omarchy.org`)
   installed again (it had been removed after it got voxtype and WirePlumber
   killed).
 
-**Observed in the logs** (2026-12-05, first boots on Omarchy 4.6.0): `sshd` fails
+**Observed in the logs** (2026-12-05 and 2026-12-06, first boots on Omarchy 4.6.0): `sshd` fails
 its first start at every boot because `ListenAddress` is the tailnet IP and it
 is not assigned yet; `Restart=on-failure` brings it up about 5 s later (six
 failures on 2026-11-08, one on 2026-11-21, one on 2026-12-05; omarchy-install
 issue #2). `bluetoothd` logged ~16,500 "Unable to register device interface"
-errors on 2026-11-14..16 and is at it again: about 1,800 between 2026-12-01
-and 2026-12-05, all for address `00:00:00:00:00:00`. `gkr-pam: couldn't unlock
-the login keyring` at boot was expected with SDDM autologin; not re-checked
-under greetd. `mkinitcpio` warns "Possibly missing firmware" for
+errors on 2026-11-14..16, about 1,800 between 2026-12-01 and 2026-12-05 and
+3,744 in the first 24 h on 4.6.0, all for address `00:00:00:00:00:00`. The
+source is the `librepods` user service: its BLE scan keeps the adapter in
+discovery, and on 2026-12-06 the errors stopped within seconds of
+`systemctl --user stop librepods` (none in 4 minutes) and returned on start
+(4 in 4 minutes; 260 to 315 an hour overnight). Nothing else breaks.
+`gkr-pam: couldn't unlock the login keyring` at boot also happens under
+greetd (seen 2026-12-05), as it did with SDDM autologin. `mkinitcpio` warns "Possibly missing firmware" for
 `xhci_pci_renesas` and `qat_6xxx` on every kernel or initramfs rebuild; this
 machine has neither device, neither module is loaded and the kernel log shows
 no firmware load failure, so the warnings are noise. `cos-push` occasionally fails
