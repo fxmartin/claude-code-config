@@ -31,7 +31,8 @@ Edit it in the repo and push to GitLab before and after, like any config.
 - Packages: `omarchy update` for the system, `omarchy pkg add` / `pacman` for
   packages, `yay` only for AUR. Never `brew`. User services via `systemctl --user`.
 - Root is needed for `dmidecode`, `smartctl`, `nvme smart-log`, `snapper list`,
-  the Docker socket, system-scope `systemctl`, `/etc`, and the system journal.
+  the Docker socket, system-scope `systemctl` and `/etc`. The system journal is
+  readable without root (`fxmartin` is in `wheel`).
   Say which command and why before running any of them, then wait.
 - Omarchy's own skills live in `/usr/share/omarchy/default/agents/skills`;
   `./install.sh --core` links them into `~/.claude/skills` and Codex reads them
@@ -41,8 +42,10 @@ Edit it in the repo and push to GitLab before and after, like any config.
 
 Surveyed 2026-11-08 without root; refreshed 2026-12-05 after the update to
 Omarchy 4.6.0 (versions, display manager, swap, battery, disk, network,
-software, services and boot log) and 2026-12-06 after a 24 h checkup (user
-services, Bluetooth and keyring log notes). Refresh with `omarchy-debug --no-sudo --print`
+software, services and boot log), 2026-12-06 after a 24 h checkup (user
+services, Bluetooth and keyring log notes) and 2026-12-09 after a log audit
+(kernel, battery, journal access, Docker socket, `cos-push`, 1Password).
+Refresh with `omarchy-debug --no-sudo --print`
 (`omarchy debug --no-sudo --print` works too since 4.6.0),
 `inxi -Fxxxz --no-sudo`, `hyprctl monitors`, `hyprctl devices`, `lsusb -t`,
 `boltctl list`, `bluetoothctl devices Connected`, `pacman -Qe`.
@@ -51,7 +54,7 @@ services, Bluetooth and keyring log notes). Refresh with `omarchy-debug --no-sud
 - Dell XPS 13 9350, board `0MMW13` rev A01, SKU `0CC9`. BIOS 1.26.0
   (2026-09-21, installed through fwupd on 2026-11-21). UEFI 2.70, Secure Boot
   off, TPM 2.0 (`/dev/tpm0`), measured UKI.
-- Omarchy 4.6.0-1 (`omarchy-version`), kernel `linux-omarchy` 7.3.6-11, systemd 262,
+- Omarchy 4.6.0-1 (`omarchy-version`), kernel `linux-omarchy` 7.3.6-15, systemd 262,
   Hyprland 0.57.2 under uwsm, greetd display manager (SDDM is still installed
   but disabled since 4.6.0), Limine 12.11.3 bootloader. `omarchy-boot-secure`,
   `sbctl` and `systemd-boot-omarchy-signed` are installed but Secure Boot
@@ -105,8 +108,10 @@ services, Bluetooth and keyring log notes). Refresh with `omarchy-debug --no-sud
   (`btintel_pcie`, `hci0`, adapter name `omarchy-xps13`).
 - Ports: two USB-C / Thunderbolt 4 (USB4) ports (`00:07.0`, `00:07.2`, Intel
   Gen16 controllers via `bolt`). No USB-A, HDMI or Ethernet on the chassis.
-- Battery: Dell `J7H5M58C` 54 Wh Li-polymer, 52 cycles, health ~93 %
-  (50.2 of 54.1 Wh, per `upower`), adaptive charge window 50–90 %. Two fans
+- Battery: Dell `J7H5M58C` 54 Wh Li-polymer, 54 cycles, health 100 %
+  (54.3 of 54.1 Wh per `upower` on 2026-12-09; it read ~93 % on 2026-12-05).
+  Charge mode `Adaptive`; the 50/90 thresholds are set but were not enforced
+  on 2026-12-09, when it sat at 100 %. Two fans
   (max 6800 / 6500 rpm), readable via `dell_smm_hwmon`; `sensors` covers CPU, NVMe, Wi-Fi and chassis temperatures.
 
 **Peripherals (state at survey)**
@@ -182,10 +187,10 @@ and `stable-mirror.omarchy.org`)
   Contacts / Photos, Hetzner Cloud, YouTube, Teams, WhatsApp, X, Tailscale,
   HEY, Zoom, Game Vibes, and the local `sdlc` dashboard.
 - Dev: git 2.56, gh, glab, lazygit, lazydocker, Neovim, tmux, Docker 29 +
-  compose + buildx (daemon inactive; socket needs the `docker` group), Podman 6
+  compose + buildx (daemon inactive, `docker.socket` enabled and listening; the socket needs the `docker` group), Podman 6
   + podman-compose, clang/llvm 23, cmake, ninja, JDK 21 and 27, .NET runtime,
   Ruby 3.4, Lua 5.1 + luarocks, Qt 6 tools, tree-sitter, shellcheck, bats,
-  playwright-cli. From pacman since 4.6.0: `claude-code` 2.1.337,
+  playwright-cli. From pacman since 4.6.0: `claude-code` 2.1.340,
   `openai-codex` 0.174.0, `opencode`, `pi-coding-agent`, python 3.14, uv 0.13
   (`claude` and `codex` resolve through
   `~/.local/state/omarchy/agent-accounts/bin`). Via mise: bun 1.3.14,
@@ -223,10 +228,14 @@ discovery, and on 2026-12-06 the errors stopped within seconds of
 greetd (seen 2026-12-05), as it did with SDDM autologin. `mkinitcpio` warns "Possibly missing firmware" for
 `xhci_pci_renesas` and `qat_6xxx` on every kernel or initramfs rebuild; this
 machine has neither device, neither module is loaded and the kernel log shows
-no firmware load failure, so the warnings are noise. `cos-push` occasionally fails
-on a run and succeeds on the next.
+no firmware load failure, so the warnings are noise. `cos-push` fails
+whenever `home-lab` is unreachable and retries by design (about 195 failures
+in the 14 days to 2026-12-09, 149 of them on 2026-11-30 and 2026-12-01).
+1Password dies with SIGTRAP at every logout or reboot, never in use. The last
+voxtype and WirePlumber SIGKILLs were on 2026-12-03 and 2026-12-04, on 4.5.0;
+none on 4.6.0 by 2026-12-09.
 
 **Needs root on this machine (ask first)**: `dmidecode`, `smartctl` /
 `nvme smart-log`, `snapper list`, `fwupdmgr refresh`, the Docker socket,
-`pacman -S/-R/-U`, system-scope `systemctl`, anything under `/etc`, and
-`journalctl` for the system journal.
+`pacman -S/-R/-U`, system-scope `systemctl`, `ufw status` and anything under
+`/etc`. `journalctl` reads the system journal without root.
