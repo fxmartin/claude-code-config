@@ -15,7 +15,8 @@ Edit it in the repo and push to GitLab before and after, like any config.
   (CLAUDE.md, agents, commands, hooks, docs, keybindings, reference-docs,
   statusline) and the per-skill links under `~/.claude/skills` point into it.
 - Human checkouts live in `~/projects/<name>`, not here (27 repos at the
-  2026-11-08 survey). `~/Work` holds only this config checkout and worker clones.
+  2026-11-08 survey). `~/Work` holds only this config checkout, worker clones and
+  the session's own output in `reports/` and `research_notes/`.
 
 ## Maintaining the laptop from here
 
@@ -78,7 +79,9 @@ Refresh with `omarchy-debug --no-sudo --print`
 
 **Storage and boot**
 - SK hynix PVC10 1024 GB NVMe (DRAM-less, PCIe 4.0 x4, firmware 61001171), 31 °C.
-  SMART needs root (`smartctl`, `nvme smart-log`).
+  SMART needs root (`smartctl`, `nvme smart-log`); on 2026-12-09 it passed with
+  0 % wear, 6.75 TB written, no media errors and 22 unsafe shutdowns in 58
+  power cycles. `btrfs device stats /` was all zero.
 - GPT: `nvme0n1p1` 2 GiB vfat `/boot`; `nvme0n1p2` LUKS → `/dev/mapper/root`
   btrfs, subvolume `@` on `/` plus `/home`, `/var/log`, `/var/cache/pacman/pkg`.
   ~255 GiB used of 952 GiB. Snapper snapshots synced to Limine
@@ -197,7 +200,8 @@ and `stable-mirror.omarchy.org`)
   node 26.14, go 1.27.4, rust 1.98.1, typst 0.15.1, gh, just.
 - AI / local inference: ollama (installed, not running), whisper-cpp with
   `whisper-server.service`, voxtype, omarchy-voice, ggml-vulkan.
-- Security / system: ufw active (+ ufw-docker), sshd active, gnome-keyring,
+- Security / system: ufw active (+ ufw-docker; default deny incoming, only
+  LocalSend 53317 and the Docker DNS rule allowed on 2026-12-09), sshd active, gnome-keyring,
   fprintd, gitleaks, osv-scanner, restic, smartmontools, snapper, zram-generator,
   bolt, fwupd, intel-ucode, android-tools.
 - User services running: syncthing, omarchy-tailscale-receive, voxtype,
