@@ -113,8 +113,10 @@ Refresh with `omarchy-debug --no-sudo --print`
   Gen16 controllers via `bolt`). No USB-A, HDMI or Ethernet on the chassis.
 - Battery: Dell `J7H5M58C` 54 Wh Li-polymer, 54 cycles, health 100 %
   (54.3 of 54.1 Wh per `upower` on 2026-12-09; it read ~93 % on 2026-12-05).
-  Charge mode `Adaptive`; the 50/90 thresholds are set but were not enforced
-  on 2026-12-09, when it sat at 100 %. Two fans
+  Charge mode `Custom` with thresholds 50/90 since 2026-12-09, set as root by
+  writing `Custom` to `/sys/class/power_supply/BAT0/charge_types`; under
+  `Adaptive` it charged to 100 %. `omarchy-battery-limit` reports this
+  battery as unsupported. Two fans
   (max 6800 / 6500 rpm), readable via `dell_smm_hwmon`; `sensors` covers CPU, NVMe, Wi-Fi and chassis temperatures.
 
 **Peripherals (state at survey)**
