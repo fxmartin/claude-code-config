@@ -24,6 +24,10 @@ Edit it in the repo and push to GitLab before and after, like any config.
   starship, hooks, plugins, themes): load the `omarchy` skill first. Never edit
   `/usr/share/omarchy`; override in `~/.config` and validate with
   `hyprctl reload && hyprctl configerrors`.
+- After `omarchy update` and the reboot that follows: run the
+  `post-upgrade-check` skill. Its collector keeps each run under
+  `~/.local/state/post-upgrade-check/` and compares with the previous one;
+  reports go to `~/Work/reports/post-upgrade-<date>-<kernel>.md`.
 - A process that crashed or vanished: load the `omarchy-diagnose-crash` skill
   and start from `coredumpctl`.
 - Diagnostics without root: `omarchy-debug --no-sudo --print`,
@@ -44,8 +48,10 @@ Edit it in the repo and push to GitLab before and after, like any config.
 Surveyed 2026-11-08 without root; refreshed 2026-12-05 after the update to
 Omarchy 4.6.0 (versions, display manager, swap, battery, disk, network,
 software, services and boot log), 2026-12-06 after a 24 h checkup (user
-services, Bluetooth and keyring log notes) and 2026-12-09 after a log audit
-(kernel, battery, journal access, Docker socket, `cos-push`, 1Password).
+services, Bluetooth and keyring log notes), 2026-12-09 after a log audit
+(kernel, battery, journal access, Docker socket, `cos-push`, 1Password) and
+2026-12-10 after the update to Omarchy 4.6.1 and kernel 7.3.6-17 (versions,
+mise tools, pacman hooks, `thermald` and `sshd` log notes).
 Refresh with `omarchy-debug --no-sudo --print`
 (`omarchy debug --no-sudo --print` works too since 4.6.0),
 `inxi -Fxxxz --no-sudo`, `hyprctl monitors`, `hyprctl devices`, `lsusb -t`,
@@ -55,7 +61,7 @@ Refresh with `omarchy-debug --no-sudo --print`
 - Dell XPS 13 9350, board `0MMW13` rev A01, SKU `0CC9`. BIOS 1.26.0
   (2026-09-21, installed through fwupd on 2026-11-21). UEFI 2.70, Secure Boot
   off, TPM 2.0 (`/dev/tpm0`), measured UKI.
-- Omarchy 4.6.0-1 (`omarchy-version`), kernel `linux-omarchy` 7.3.6-15, systemd 262,
+- Omarchy 4.6.1-1 (`omarchy-version`), kernel `linux-omarchy` 7.3.6-17, systemd 262,
   Hyprland 0.57.2 under uwsm, greetd display manager (SDDM is still installed
   but disabled since 4.6.0), Limine 12.11.3 bootloader. `omarchy-boot-secure`,
   `sbctl` and `systemd-boot-omarchy-signed` are installed but Secure Boot
@@ -195,11 +201,15 @@ and `stable-mirror.omarchy.org`)
   compose + buildx (daemon inactive, `docker.socket` enabled and listening; the socket needs the `docker` group), Podman 6
   + podman-compose, clang/llvm 23, cmake, ninja, JDK 21 and 27, .NET runtime,
   Ruby 3.4, Lua 5.1 + luarocks, Qt 6 tools, tree-sitter, shellcheck, bats,
-  playwright-cli. From pacman since 4.6.0: `claude-code` 2.1.340,
-  `openai-codex` 0.174.0, `opencode`, `pi-coding-agent`, python 3.14, uv 0.13
+  playwright-cli. From pacman since 4.6.0: `claude-code` 2.1.341,
+  `openai-codex` 0.175.0, `opencode`, `pi-coding-agent`, python 3.14, uv 0.13
   (`claude` and `codex` resolve through
   `~/.local/state/omarchy/agent-accounts/bin`). Via mise: bun 1.3.14,
-  node 26.14, go 1.27.4, rust 1.98.1, typst 0.15.1, gh, just.
+  node 26.15, go 1.27.5, typst 0.15.1. rust 1.98.1, just 1.58.0 and gh are
+  still installed under mise but `~/.config/mise/config.toml` has listed only
+  bun, go, node and typst since it was rewritten on 2026-12-09 at 20:50,
+  during an `omarchy update` run; the `rustc`, `cargo` and `just` shims now
+  fail with "No version is set for shim".
 - AI / local inference: ollama (installed, not running), whisper-cpp with
   `whisper-server.service`, voxtype, omarchy-voice, ggml-vulkan.
 - Security / system: ufw active (+ ufw-docker; default deny incoming, only
@@ -239,7 +249,17 @@ whenever `home-lab` is unreachable and retries by design (about 195 failures
 in the 14 days to 2026-12-09, 149 of them on 2026-11-30 and 2026-12-01).
 1Password dies with SIGTRAP at every logout or reboot, never in use. The last
 voxtype and WirePlumber SIGKILLs were on 2026-12-03 and 2026-12-04, on 4.5.0;
-none on 4.6.0 by 2026-12-09.
+none on 4.6.0 by 2026-12-09. `thermald` 2.5.13 aborted once while stopping at
+the 2026-12-10 reboot (a `std::vector` bounds assertion, SIGABRT, core dump
+lost because the journal was stopping); it was the first such abort in 30
+days and the package was not part of that upgrade. On the first boot of
+kernel 7.3.6-17 `sshd` needed two restarts instead of one before the tailnet
+address was up. Omarchy 4.6.1 added the pacman hooks
+`05-omarchy-passwordless-revoke`, `10-omarchy-hyprland-reload-pause`,
+`90-omarchy-hyprland-reload-resume` and `91-omarchy-initcpio-rebuild`; the
+last one builds the boot image a second time whenever `omarchy-settings` is
+upgraded. `pam_exec … omarchy-hw-laptop-closed failed: exit code 1` at every
+`sudo` or polkit prompt is the lid-open answer of that helper, not a fault.
 
 **Needs root on this machine (ask first)**: `dmidecode`, `smartctl` /
 `nvme smart-log`, `snapper list`, `fwupdmgr refresh`, the Docker socket,
