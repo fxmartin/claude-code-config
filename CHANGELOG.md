@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.138.0] - 2026-12-10
+
+### Added
+
+- feat(skills): add omarchy-plugin-audit skill (#986)
+
+
 ## [v2.137.0] - 2026-12-10
 
 ### Added
