@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.137.0] - 2026-12-10
+
+### Added
+
+- feat(skills): add post-upgrade-check skill (#984)
+
+
 ## [v2.136.0] - 2026-11-15
 
 ### Added
