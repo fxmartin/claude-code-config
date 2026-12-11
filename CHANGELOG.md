@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.138.1] - 2026-12-11
+
+### Fixed
+
+- fix(skills): close four gaps found by the first plugin audit (#987)
+
+
 ## [v2.138.0] - 2026-12-10
 
 ### Added
