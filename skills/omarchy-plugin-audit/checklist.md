@@ -9,7 +9,7 @@ a capability is the most useful thing an owner can learn.
 Contents: 1 Identity and provenance · 2 Files · 3 Code execution · 4 Network ·
 5 Data access · 6 Dynamic and hidden code · 7 UI injection · 8 Persistence and
 system changes · 9 Dependencies and build · 10 Runtime state · 11 Changes
-since the last audit · 12 Claims against behaviour · 13 Hostile-input walk
+since the last scan · 12 Claims against behaviour · 13 Hostile-input walk
 
 ## 1. Identity and provenance (`00-identity.txt`)
 
@@ -235,14 +235,18 @@ Establish what is true on this machine now, against what the code says.
 - Do not probe a running helper (no test requests to its socket): that is
   using the plugin, not auditing it.
 
-## 11. Changes since the last audit (`10-changes.txt`)
+## 11. Changes since the last scan (`10-changes.txt`)
 
-- First audit: the whole tree is unreviewed; say so and treat this run as the
-  baseline.
-- Later audits: every changed or added file is read in full. A change that
-  adds a capability (first network call, first process, first write outside
-  the state directory, a new dependency, a new binary) is reported as such
-  even when the code is clean.
+- No previous scan: the whole tree is unreviewed; say so and treat this run
+  as the baseline.
+- A previous scan but `previous report: none`: the comparison shows what
+  changed on disk, nothing more. No review was recorded, so unchanged files
+  are as unreviewed as changed ones.
+- A previous report: every changed or added file is read in full; unchanged
+  files may rest on that report, which is then named. A change that adds a
+  capability (first network call, first process, first write outside the
+  state directory, a new dependency, a new binary) is reported as such even
+  when the code is clean.
 - With `--update`: review the incoming commits, not only the final diff; a
   payload can be added in one commit and hidden by the next refactor.
 

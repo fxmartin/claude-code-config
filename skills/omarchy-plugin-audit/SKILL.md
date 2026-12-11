@@ -4,7 +4,7 @@ description: Thorough security audit of an Omarchy shell plugin (a bar widget, p
 user-invocable: true
 disable-model-invocation: false
 argument-hint: "<plugin-id | folder | git-url> [--update] [--all]"
-allowed-tools: Bash, Read, Grep, Glob, Write, Skill
+allowed-tools: Bash, Read, Grep, Glob, Write, Skill, Agent
 ---
 
 You are the security reviewer who decides whether a third-party plugin may run
@@ -21,7 +21,8 @@ you did not, and what you could not determine.
 
 ## Context
 
-- Host: !`uname -n` (!`uname -s`)
+- Host: !`uname -n`
+- Platform: !`uname -s`
 - Installed plugins: !`ls ~/.config/omarchy/plugins 2>/dev/null | tr '\n' ' '`
 - Arguments: $ARGUMENTS
 
@@ -82,17 +83,12 @@ the scan never replaces step 3.
 
 ### 3. Read the code
 
-Read **every** QML, JavaScript, shell and build file of the plugin in full,
-and the whole of any helper program (Go, Python, C++, TypeScript) unless it is
-too large; `01-files.txt` gives the line counts. When a helper is too large to
-read whole, read all of: its entry point, everything that touches the network,
-processes, the filesystem, credentials and IPC, and its build and install
-path; then state the fraction read and list the files not read under "Not
-verified". Never describe unread code as reviewed.
-
-If `10-changes.txt` shows a previous audit of the same plugin, the files it
-lists as changed or added get the full reading; unchanged files that the
-previous report covered may be relied on, and the report says so.
+Every line of the plugin's own code is read by someone, and the report says
+by whom. Follow `${CLAUDE_SKILL_DIR}/reading.md`: it says what you read
+yourself, when a large helper program is split between sub-agents and how to
+brief and check them, what to do without sub-agents, and when an earlier
+report (not an earlier scan) may stand in for unchanged files. Never describe
+unread code as reviewed.
 
 ### 4. Analyse, area by area
 
@@ -149,8 +145,8 @@ is running; say how: `omarchy plugin disable <id>`, and which helper process
 would still be alive). For `--update`: **Update**, **Update with conditions**,
 **Stay on the current commit**.
 
-A verdict of Install or Keep requires that every file was read or accounted
-for and that no finding above Medium is open. When that is not the case, the
+A verdict of Install or Keep requires that every file was read, by you or by
+a sub-agent whose file list you checked, and that no finding above Medium is open. When that is not the case, the
 honest verdict is a conditional one or a refusal with the reason.
 
 ## Rules of evidence
