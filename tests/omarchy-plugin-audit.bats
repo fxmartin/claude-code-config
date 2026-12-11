@@ -47,7 +47,14 @@ latest_run() {
 }
 
 scan() {
-    env OPA_STATE_DIR="$STATE" bash "$SCAN" "$@"
+    env OPA_STATE_DIR="$STATE" OPA_REPORT_DIR="$WORK/reports" bash "$SCAN" "$@"
+}
+
+# A stand-in for Omarchy's validator, which prints nothing when a manifest passes.
+fake_validator() {
+    mkdir -p "$WORK/bin"
+    printf '#!/bin/sh\n%s\n' "$1" > "$WORK/bin/omarchy-plugin-validate"
+    chmod +x "$WORK/bin/omarchy-plugin-validate"
 }
 
 @test "--help prints usage and exits 0" {
@@ -118,7 +125,7 @@ scan() {
 @test "a second scan reports what changed since the first" {
     scan "$PLUGIN"
     first="$(latest_run)"
-    grep -q 'no previous audit' "$first/10-changes.txt"
+    grep -q 'no previous scan' "$first/10-changes.txt"
     echo '// changed' >> "$PLUGIN/BarWidget.qml"
     echo 'new' > "$PLUGIN/Extra.qml"
     scan "$PLUGIN"
@@ -139,4 +146,38 @@ scan() {
     grep -q "$fake_key" "$PLUGIN/BarWidget.qml"
     ! grep -rq "$fake_key" "$run_dir"/*.txt
     ! grep -rq "$fake_pass" "$run_dir"/*.txt
+}
+
+@test "a manifest that validates silently is reported as valid" {
+    fake_validator 'exit 0'
+    PATH="$WORK/bin:$PATH" scan "$PLUGIN"
+    grep -q 'result: valid' "$(latest_run)/00-identity.txt"
+}
+
+@test "a manifest that fails validation is reported with its message" {
+    fake_validator 'echo "manifest missing required field" >&2; exit 1'
+    PATH="$WORK/bin:$PATH" scan "$PLUGIN"
+    run_dir="$(latest_run)"
+    grep -q 'result: INVALID (exit 1)' "$run_dir/00-identity.txt"
+    grep -q 'manifest missing required field' "$run_dir/00-identity.txt"
+}
+
+@test "an earlier scan without a report is not presented as an audit" {
+    scan "$PLUGIN"
+    scan "$PLUGIN"
+    second="$(latest_run)"
+    grep -q '^previous scan: ' "$second/10-changes.txt"
+    grep -q 'previous report: none' "$second/10-changes.txt"
+    ! grep -rq 'previous audit' "$second"/*.txt
+}
+
+@test "an earlier report for the plugin is named" {
+    mkdir -p "$WORK/reports"
+    echo '# report' > "$WORK/reports/plugin-audit-alice.demo-2026-01-01.md"
+    echo '# other' > "$WORK/reports/plugin-audit-bob.other-2026-01-02.md"
+    scan "$PLUGIN"
+    scan "$PLUGIN"
+    second="$(latest_run)"
+    grep -q 'previous report: .*plugin-audit-alice.demo-2026-01-01.md' "$second/10-changes.txt"
+    ! grep -q 'bob.other' "$second/10-changes.txt"
 }

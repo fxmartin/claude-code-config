@@ -18,6 +18,9 @@ script or installer is run, and git is called with hooks and fsmonitor off.
           $OPA_STATE_DIR/<plugin-id>/ (default
           ~/.local/state/omarchy-plugin-audit).
 
+Earlier reports are looked up as plugin-audit-<id>-*.md in $OPA_REPORT_DIR
+(default ~/Work/reports).
+
 Pattern matches are leads for a human or model reading the code, not verdicts:
 a hit can be harmless and a clean scan does not prove a plugin safe.
 The last line printed is the run directory. Read INDEX.txt there first.
@@ -84,6 +87,13 @@ SHORT_NAME="${PLUGIN_ID##*.}"
 COMMIT="nogit"
 if is_git; then COMMIT="$(g rev-parse --short=12 HEAD 2>/dev/null || echo nogit)"; fi
 
+# The newest earlier scan of this plugin, and the newest written report for it.
+# They are different things: a scan alone means nobody recorded a review.
+REPORT_DIR="${OPA_REPORT_DIR:-$HOME/Work/reports}"
+PREVIOUS_REPORT=""
+if [ -d "$REPORT_DIR" ]; then
+    PREVIOUS_REPORT="$(find "$REPORT_DIR" -maxdepth 1 -type f -name "plugin-audit-$PLUGIN_ID-*.md" 2>/dev/null | sort | tail -1)"
+fi
 PREVIOUS_RUN=""
 if [ -d "$STATE_DIR/$PLUGIN_ID" ]; then
     PREVIOUS_RUN="$(find "$STATE_DIR/$PLUGIN_ID" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)"
@@ -141,8 +151,8 @@ magic() { head -c 4 "$1" 2>/dev/null | od -An -tx1 2>/dev/null | tr -d ' \n'; }
 # ---------------------------------------------------------------------------
 
 s00_identity() {
-    printf 'plugin id: %s\nscanned folder: %s\nresolved to: %s\ncollected: %s\nrun directory: %s\nprevious audit: %s\n' \
-        "$PLUGIN_ID" "$TARGET" "$ROOT" "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$OUT" "${PREVIOUS_RUN:-none}"
+    printf 'plugin id: %s\nscanned folder: %s\nresolved to: %s\ncollected: %s\nrun directory: %s\nprevious scan: %s\nprevious report: %s\n' \
+        "$PLUGIN_ID" "$TARGET" "$ROOT" "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$OUT" "${PREVIOUS_RUN:-none}" "${PREVIOUS_REPORT:-none}"
     case "$ROOT" in
         "$HOME/.config/omarchy/plugins/"*) printf 'location: installed plugin folder\n' ;;
         *) printf 'location: outside ~/.config/omarchy/plugins (a checkout, a clone under review, or a symlink target)\n' ;;
@@ -159,7 +169,12 @@ s00_identity() {
     fi
     heading "manifest validation (omarchy plugin validate)"
     if have omarchy-plugin-validate; then
-        t omarchy-plugin-validate "$ROOT" 2>&1 | tail -15
+        # The validator prints nothing when the manifest passes, so state the result.
+        local validation rc
+        validation="$(t omarchy-plugin-validate "$ROOT" 2>&1)"
+        rc=$?
+        [ -n "$validation" ] && printf '%s\n' "$validation" | tail -15
+        if [ "$rc" -eq 0 ]; then printf 'result: valid\n'; else printf 'result: INVALID (exit %s)\n' "$rc"; fi
     else
         printf '(omarchy-plugin-validate: not installed)\n'
     fi
@@ -503,21 +518,24 @@ s09_runtime() {
 s10_changes() {
     printf '%s\n' "$COMMIT" > "$OUT/snapshots/commit"
     if [ -z "$PREVIOUS_RUN" ] || [ ! -f "$PREVIOUS_RUN/snapshots/tree.sha256" ]; then
-        printf 'no previous audit of %s: everything in the folder is unreviewed, and this run is the baseline for the next one\n' "$PLUGIN_ID"
+        printf 'no previous scan of %s: everything in the folder is unreviewed, and this run is the baseline for the next one\n' "$PLUGIN_ID"
+        printf 'previous report: %s\n' "${PREVIOUS_REPORT:-none}"
         return 0
     fi
     local prev_commit
     prev_commit="$(cat "$PREVIOUS_RUN/snapshots/commit" 2>/dev/null || echo nogit)"
-    printf 'previous audit: %s\nprevious commit: %s\ncurrent commit: %s\n' "$PREVIOUS_RUN" "$prev_commit" "$COMMIT"
-    heading "files changed, added and removed since the previous audit (by content digest)"
+    printf 'previous scan: %s\nprevious commit: %s\ncurrent commit: %s\n' "$PREVIOUS_RUN" "$prev_commit" "$COMMIT"
+    printf 'previous report: %s\n' "${PREVIOUS_REPORT:-none}"
+    [ -n "$PREVIOUS_REPORT" ] || printf 'A scan is not a review: with no report, unchanged files are still unreviewed.\n'
+    heading "files changed, added and removed since the previous scan (by content digest)"
     awk 'NR == FNR { old[substr($0, 67)] = $1; next }
          { f = substr($0, 67); if (!(f in old)) print "added: " f; else if (old[f] != $1) print "changed: " f; seen[f] = 1 }
          END { for (f in old) if (!(f in seen)) print "removed: " f }' \
         "$PREVIOUS_RUN/snapshots/tree.sha256" "$OUT/snapshots/tree.sha256" | sort | head -200
     if is_git && [ "$prev_commit" != "nogit" ] && [ "$prev_commit" != "$COMMIT" ] && g cat-file -e "$prev_commit" 2>/dev/null; then
-        heading "commits since the previous audit"
+        heading "commits since the previous scan"
         g log --format='%h %ad %an | %s' --date=short "$prev_commit..HEAD" 2>/dev/null | cut -c1-160 | head -60
-        heading "diff summary since the previous audit"
+        heading "diff summary since the previous scan"
         g diff --stat "$prev_commit" HEAD 2>/dev/null | tail -40
     fi
 }

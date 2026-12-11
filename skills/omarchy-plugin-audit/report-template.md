@@ -17,7 +17,7 @@ current commit>.** <One sentence giving the reason.>
 | Author | <manifest author; commit authors> |
 | Audited as | <installed plugin | clone at PATH | incoming update A..B> |
 | Size | <N files, N lines of own code; languages> |
-| Read | <all of it | fraction, with what was left out> |
+| Read | <by whom: yourself, sub-agents (how many, which parts); lines read of total; what was left out> |
 | Scan | <run directory> |
 
 ## 1. What it does
@@ -74,7 +74,7 @@ and modes. For a clone: "not installed".>
 
 ## 8. Changes since the previous audit
 
-<First audit, or the list of changed files and added capabilities.>
+<First audit, or the earlier report relied on, the changed files and any added capability. An earlier scan without a report counts as a first audit.>
 
 ## 9. Not verified
 
