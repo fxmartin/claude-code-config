@@ -520,6 +520,7 @@ class _Routes:
             dashboard_url=dashboard_url,
             origin=_text(body, "origin"),
             phase=_text(body, "phase"),
+            superseded_by=_text(body, "superseded_by"),
         )
         try:
             self.store.put_fleet_run(record, now=self._now())

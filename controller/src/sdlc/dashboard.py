@@ -243,6 +243,7 @@ def _registry_runs_view(
             "total": total,
             "worker": rec.worker,
             "phase": phase,
+            "superseded_by": rec.superseded_by,
         }
         if github is not None:
             if rec.repo not in gh_by_repo:
@@ -283,6 +284,7 @@ def _remote_run_row(fleet_row: dict) -> dict | None:
         "worker": rec.worker,
         # The phase the worker last pushed (Story 35.4-005); a finished run has none.
         "phase": None if rec.finished_at else rec.phase,
+        "superseded_by": rec.superseded_by,
     }
 
 
@@ -932,6 +934,8 @@ _PAGE = """<!doctype html>
      instead of falling back to plain text. */
   .ABORTED { background: #fbe3e8; color: var(--red); }
   .DEAD { background: var(--surface); color: var(--sub); }
+  /* Story 35.5-012: SUPERSEDED — a stopped run a newer one took over; it asks for nothing. */
+  .SUPERSEDED { background: var(--surface); color: var(--sub); }
   /* Story 11.2-014: the activity line is the third row of a story's stacked
      block — no inner border below it; the next block's title-row border-top is
      the separator (see .story-title below). */
@@ -1145,7 +1149,7 @@ _PAGE = """<!doctype html>
 // Story 19.2-003: ABORTED and DEAD are run-level-only terminal statuses (a
 // story never carries them) — appended here so the sidebar's chip order (see
 // renderSideChips) can reuse this one ordering source without a second list.
-const ORDER = ["DONE","IN_PROGRESS","RATE_LIMITED","FAILED","ABORTED","BLOCKED","NEEDS_ATTENTION","AWAITING_APPROVAL","DEAD","SKIPPED","TODO"];
+const ORDER = ["DONE","IN_PROGRESS","RATE_LIMITED","FAILED","ABORTED","BLOCKED","NEEDS_ATTENTION","AWAITING_APPROVAL","DEAD","SUPERSEDED","SKIPPED","TODO"];
 let sel = null;  // null = Live (latest)
 // RUNS sidebar status filter (Story 19.2-003). A Set of raw run statuses;
 // empty = unfiltered ("all"). `lastRuns` caches the most recent /api/runs

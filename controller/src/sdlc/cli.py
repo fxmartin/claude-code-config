@@ -1552,7 +1552,9 @@ def runs(
     ``~/.sdlc/registry.json``, XDG-aware). A run whose process has died without a
     clean finish surfaces as ``DEAD`` rather than lingering as in-progress;
     ``--prune`` drops those entries, and ``--prune --finished`` also drops
-    finished rows (a resolved FAILED/ABORTED run). Each repo's own ledger stays authoritative
+    finished rows (a resolved FAILED/ABORTED run). A stopped run that a newer run
+    on the same repo took over reads ``SUPERSEDED`` (with ``superseded_by`` in
+    ``--json``) and is not listed by ``--active``. Each repo's own ledger stays authoritative
     for run detail. Exits 0 even when empty — no runs means "nothing started".
     """
     from sdlc.registry import Registry

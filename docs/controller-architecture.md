@@ -35,6 +35,7 @@ shells out to `sdlc build $ARGUMENTS`.
 | `sdlc/model_backfill.py` | Per-stage model attribution — backfills historical `stages.model` NULLs from the session transcripts' `modelUsage` and scores model coverage for `sdlc doctor` (Story 28.1-002). |
 | `sdlc/predictor.py` | Per-story cost + rework predictor — a crude, inspectable model (cohort means keyed on the discovery features, nudged by them) trained on the ledger's own reconciled history, plus the prediction-quality metrics (Story 28.2-002). |
 | `sdlc/registry.py` | Host-level run registry — a cross-repo discovery cache for `sdlc runs`/dashboard (Story 11.2-001). |
+| `sdlc/supersede.py` | Retires the stopped registry records a newer run's scope covers (Story 35.5-012). |
 | `sdlc/install_guard.py` | Parks a direct run's stories `NEEDS_ATTENTION` when the controller is reinstalled under it: eager imports at start, an install marker checked at stage boundaries (issue #944). |
 | `sdlc/queue.py` | Host-level development queue — SQLite/WAL job store `sdlc build/fix --enqueue` write to and `sdlc queue list\|add\|cancel\|requeue\|prioritise\|unpause` manage (Story 32.1-001); also holds the approval park (`parked`, `pr_number`, `poll_after` — Story 32.2-002), the one host-level rate-limit pause every repo shares (Story 32.2-001), and the queue's pure policy: priority classes, per-class budgets, and repo-scoped file-overlap serialisation (Story 32.3-001). |
 | `sdlc/scheduler.py` | The `sdlc queue run` drain loop — leased claims over `queue.py`, per-repo exclusivity, a host-wide agent-slot cap, reclaim-and-resume for a killed scheduler (Story 32.1-002), the approval park + auto-resume (Story 32.2-002), one shared rate-limit window discovered and waited out once (Story 32.2-001), and the per-job budget breaker (Story 32.3-001). |
@@ -1625,6 +1626,21 @@ announces itself in a host-level **registry** (`sdlc/registry.py`).
   `--json` emits it for tooling and `--prune` clears crashed entries first;
   `--active` prints only live, unfinished runs, which `scripts/deploy.sh` reads
   before it reinstalls the controller (issue #944).
+- **A newer run retires the stopped records of its scope** (Story 35.5-012). When
+  a build, fix or resume registers, every `FAILED`, `ABORTED` or `NEEDS_ATTENTION`
+  record of the same repo that the new run's scope *covers* is marked
+  `superseded_by` the new run's id and reads `SUPERSEDED` (a terminal state)
+  in `sdlc runs`, `sdlc runs --json`, the dashboard and the fleet `GET /runs`.
+  Cover is judged on resolved story/issue ids, not scope strings: `epic-08`
+  covers `08.2-004`, `all` covers an epic, but `01.1-003,01.1-004` does not
+  cover `all`, and one story does not cover the epic an older run failed on. The
+  older ledger is untouched. A record stays as it is when its pid is alive, when
+  it is newer than the new run, or when its ledger names a branch holding commits
+  not on the remote that the new run will not use (a warning names the branch).
+  The mark is pushed to the fleet with `PUT /runs` (`superseded_by` on the
+  record); an unreachable service never blocks the run, and the mark is pushed
+  again with the run's next record push. With no fleet configured it is local only.
+  `sdlc queue runs prune <id>` stays the manual tool for a bogus record.
 
 ## The queue scheduler (`sdlc queue run`, Story 32.1-002)
 

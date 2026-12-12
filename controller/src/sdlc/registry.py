@@ -122,6 +122,9 @@ class RunRecord:
     # The controller version the run started on (issue #944), so `sdlc doctor` can
     # name a live run an install has moved past. None on a record from before it.
     controller_version: str | None = None
+    # The id of the newer run that took this stopped run's work over (Story
+    # 35.5-012); None for a run nothing replaced. Set, the run reads ``SUPERSEDED``.
+    superseded_by: str | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -163,7 +166,9 @@ def derive_state(
 ) -> str:
     """The run's *effective* state for display.
 
-    A finished run keeps its recorded terminal status. An unfinished run whose
+    A run a newer one replaced (Story 35.5-012) reads ``SUPERSEDED``, a terminal
+    state of its own; its recorded status stays in the record. A finished run
+    otherwise keeps its recorded terminal status. An unfinished run whose
     pid is gone is reported ``DEAD`` (crashed) so it does not linger as
     "in progress" forever; otherwise the live status stands.
 
@@ -172,6 +177,8 @@ def derive_state(
     ``worker_online`` is ``None`` when no heartbeat is known (the worker never
     registered), and the recorded status stands rather than a guessed ``DEAD``.
     """
+    if record.superseded_by:
+        return "SUPERSEDED"
     if record.finished_at:
         return record.status
     if remote:
@@ -327,6 +334,20 @@ class Registry:
             return rows
 
         self._mutate(_finish)
+
+    def mark_superseded(self, run_id: str, superseded_by: str) -> None:
+        """Mark ``run_id`` replaced by the newer run ``superseded_by`` (Story 35.5-012).
+
+        A no-op when ``run_id`` is unknown, like :meth:`mark_finished`.
+        """
+
+        def _mark(rows: list[dict]) -> list[dict]:
+            for row in rows:
+                if row.get("run_id") == run_id:
+                    row["superseded_by"] = superseded_by
+            return rows
+
+        self._mutate(_mark)
 
     def set_phase(self, run_id: str, phase: str | None) -> None:
         """Record which phase ``run_id`` is in (Story 35.4-005); a no-op if unknown."""

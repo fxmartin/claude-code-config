@@ -7945,6 +7945,24 @@ def _registry_register(
     # Story 35.4-001: the fleet gets the record too, but the local file above
     # stays authoritative — the push is best-effort and never fails the run.
     push_fleet_run(record)
+    _supersede_stopped_runs(registry, record, Path(root))
+
+
+def _supersede_stopped_runs(registry: Registry, record: RunRecord, root: Path) -> None:
+    """Retire the stopped runs ``record`` took over, then push the marks (Story 35.5-012).
+
+    Shared by build, fix and resume through :func:`_registry_register`. Best-effort
+    like every registry write: a failure here costs the marks, never the run.
+    """
+    from sdlc.supersede import supersede_stopped_runs
+
+    try:
+        result = supersede_stopped_runs(registry, record, root=root)
+    except Exception:  # noqa: BLE001 — the new run must start whatever the cache or scope parser says
+        return
+    for warning in result.warnings:
+        print(warning, file=sys.stderr)
+    _push_superseded_runs(registry, record.run_id)
 
 
 def _registry_phase(registry: "Registry | None", run_id: str, phase: str) -> None:
@@ -8025,6 +8043,22 @@ def _push_finished_run(registry: Registry, run_id: str) -> None:
     except Exception:  # noqa: BLE001 — a bad fleet config or unreadable cache must not fail a build
         return
     if record is not None:
+        push_fleet_run(record)
+    # Story 35.5-012: a mark an unreachable fleet missed rides this run's next push.
+    _push_superseded_runs(registry, run_id)
+
+
+def _push_superseded_runs(registry: Registry, run_id: str) -> None:
+    """Push every record ``run_id`` superseded to the fleet; a no-op with none configured."""
+    from sdlc.queue_client import push_fleet_run, resolve_queue_url
+
+    try:
+        if resolve_queue_url() is None:
+            return
+        marked = [r for r in registry.records() if r.superseded_by == run_id]
+    except Exception:  # noqa: BLE001 — a bad fleet config or unreadable cache must not fail a build
+        return
+    for record in marked:
         push_fleet_run(record)
 
 
