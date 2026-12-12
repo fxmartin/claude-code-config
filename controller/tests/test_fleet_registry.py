@@ -208,6 +208,18 @@ def test_put_runs_records_the_run_and_get_runs_returns_it(live: _Live, store: Qu
     assert [r["run_id"] for r in store.list_fleet_runs()] == ["run-1"]
 
 
+def test_put_runs_carries_superseded_by_through_the_service(live: _Live, store: QueueStore) -> None:
+    # Story 35.5-012: the mark rides the record, so GET /runs reads the run as SUPERSEDED.
+    client = QueueClient(live.url, token=TOKEN)
+    client.put_fleet_run(_record("old", status="FAILED", finished_at="2026-10-02T11:00:00+00:00"))
+    client.put_fleet_run(
+        _record("old", status="FAILED", finished_at="2026-10-02T11:00:00+00:00", superseded_by="new")
+    )
+    (row,) = client.list_fleet_runs()
+    assert row["superseded_by"] == "new"
+    assert derive_state(RunRecord.from_dict(row), remote=True, worker_online=True) == "SUPERSEDED"
+
+
 def test_get_runs_flags_whether_each_runs_worker_is_online(live: _Live, store: QueueStore) -> None:
     now = datetime.now(timezone.utc)
     _beat(store, "m3max", at=now)

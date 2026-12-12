@@ -623,7 +623,8 @@ CREATE TABLE IF NOT EXISTS fleet_runs (
     updated_at  TIMESTAMP NOT NULL,
     dashboard_url TEXT,
     origin TEXT,
-    phase       TEXT
+    phase       TEXT,
+    superseded_by TEXT
 );
 """
 
@@ -766,6 +767,8 @@ _MIGRATIONS: list[tuple[int, str, str, list[tuple[str, str]], str | None]] = [
     # Story 35.2-015: the OS a worker runs on (`darwin`, `linux`), matched against a
     # repo's declared `platforms`. NULL — a worker that predates it — runs anything.
     (19, "worker_platform", "workers", [("platform", "TEXT")], None),
+    # Story 35.5-012: the newer run that replaced a stopped one, for a fleet_runs written before it.
+    (20, "fleet_run_superseded_by", "fleet_runs", [("superseded_by", "TEXT")], None),
 ]
 
 
@@ -2116,8 +2119,8 @@ class QueueStore:
             conn.execute(
                 "INSERT INTO fleet_runs(run_id, worker, repo, db, scope, pid, status, "
                 "started_at, finished_at, total, completed, updated_at, dashboard_url, origin, "
-                "phase) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "phase, superseded_by) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT(run_id) DO UPDATE SET worker = excluded.worker, "
                 "repo = excluded.repo, db = excluded.db, scope = excluded.scope, "
                 "pid = excluded.pid, status = excluded.status, "
@@ -2127,14 +2130,14 @@ class QueueStore:
                 # A push that could not read the remote must not blank a known one:
                 # the finish push is a run's last, so nothing would restore it.
                 "origin = COALESCE(excluded.origin, fleet_runs.origin), "
-                "phase = excluded.phase "
+                "phase = excluded.phase, superseded_by = excluded.superseded_by "
                 "WHERE fleet_runs.finished_at IS NULL OR excluded.finished_at IS NOT NULL "
                 "OR excluded.pid != fleet_runs.pid",
                 (
                     record.run_id, worker, record.repo, record.db, record.scope, record.pid,
                     record.status, record.started_at, record.finished_at, record.total,
                     record.completed, _at(now).isoformat(), record.dashboard_url, record.origin,
-                    record.phase,
+                    record.phase, record.superseded_by,
                 ),
             )
 
