@@ -81,7 +81,7 @@ The installer is **modal** — pick one or more of these flags. Order does not m
 |------|--------------|---------|
 | `--core` (default) | Symlinks `agents/`, `commands/`, `skills/`, `hooks/`, `CLAUDE.md`, `settings.json`, plus the marketplace symlink so the plugin resolves; also links `AGENTS.md` into `~/.codex/` so Codex reads the same rules | `~/.claude/`, `~/.codex/` |
 | `--tools` | Installs `yazi`, `bat`, `fd`, `rg`, `fzf`, `zoxide`, `jq`, `ffmpeg`, `imagemagick`, `poppler`, `sevenzip` | Homebrew on macOS / apt on WSL2 (override with `--prefer-brew`) / pacman on Arch Linux |
-| `--mcp` | Merges `mcp/config.template.json` into `~/.claude.json` (Playwright + context7 MCP servers) | `~/.claude.json` |
+| `--mcp` | Merges `mcp/config.template.json` into `~/.claude.json` (Playwright + context7 MCP servers, and the shared `memory` server over HTTP) | `~/.claude.json` |
 | `--shell` | Appends the `dev()` and `y()` shell helpers | `~/.zshrc` (macOS, or zsh anywhere) or `~/.bashrc` (WSL2 / Linux non-zsh) |
 | `--all` | All four modes in one shot | everything above |
 | `--dry-run` | Prints every action it WOULD take, mutates nothing | — |
@@ -95,7 +95,7 @@ The installer is **modal** — pick one or more of these flags. Order does not m
 Recommended for the pilot:
 
 ```bash
-./install.sh --core --mcp     # symlinks + Playwright/context7 MCP servers
+./install.sh --core --mcp     # symlinks + Playwright/context7/memory MCP servers
 ./install.sh --all --dry-run  # preview what --all would do before you commit
 ```
 

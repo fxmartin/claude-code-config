@@ -690,8 +690,15 @@ The portable install runs MCP servers via `npx`:
 
 - **context7** — up-to-date library documentation
 - **playwright** — browser automation (E2E tests, UI verification)
+- **memory** — FX's shared agent memory (`agent-memory` repo), an HTTP MCP server at
+  `https://hermes-agent.tailac3c7a.ts.net/mcp`, reachable on the tailnet only. The entry holds
+  no secret: the first session on a machine logs in once via `/mcp` → `memory` → *Authenticate*
+  (passphrase and TOTP), and Claude Code keeps the OAuth token in its own store. When `claude`
+  runs over SSH, forward the callback port from the browser's machine first
+  (`agent-memory/docs/connectors/claude-code.md`, *Failure modes*).
 
-On Nix machines, MCP servers use Nix-installed binaries instead of `npx`. Additional servers (Gamma, Gmail, Google Calendar/Drive) are configured separately and not part of this repo.
+On Nix machines, the `npx` servers use Nix-installed binaries instead; `memory` is the same
+HTTP entry everywhere. Additional servers (Gamma, Gmail, Google Calendar/Drive) are configured separately and not part of this repo.
 
 ---
 
