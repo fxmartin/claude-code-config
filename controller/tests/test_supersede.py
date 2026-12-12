@@ -399,3 +399,11 @@ def test_the_dashboard_lists_a_superseded_run_as_superseded(repo: Path, tmp_path
     # A remote run reads SUPERSEDED even with its worker offline, not DEAD.
     assert (rows["remote-old"]["status"], rows["remote-old"]["superseded_by"]) == ("SUPERSEDED", "new-run")
     assert '"SUPERSEDED"' in _PAGE and ".SUPERSEDED {" in _PAGE
+
+
+def test_an_unreadable_ledger_yields_no_recorded_branches(tmp_path: Path) -> None:
+    from sdlc.supersede import _recorded_branches
+
+    not_a_db = tmp_path / "ledger.db"
+    not_a_db.write_text("this is not sqlite")
+    assert _recorded_branches(str(not_a_db), "run-x") == []
