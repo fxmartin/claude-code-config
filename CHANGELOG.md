@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.140.0] - 2026-12-12
+
+### Added
+
+- feat(fleet-execution): a newer run retires the stopped (#35.5-012) (#991)
+
+
 ## [v2.139.0] - 2026-12-12
 
 ### Added
