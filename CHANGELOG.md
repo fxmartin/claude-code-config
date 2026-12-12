@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.139.0] - 2026-12-12
+
+### Added
+
+- feat(mcp): declare the shared memory server in the mcp template (#990)
+
+
 ## [v2.138.1] - 2026-12-11
 
 ### Fixed
