@@ -1,6 +1,6 @@
 # Epic 35: Fleet Execution — One Queue, Many Workers
 
-> **Status: COMPLETE (44/44)** — 35.2-019 and 35.2-020 merged 2026-11-01 (job 61, #963/#962, v2.131.0); 35.2-019 and 35.2-020 added 2026-11-01 from the v2.130.0 dev-server deploy (`--replace-stale-skills` wrote into a second clone behind a symlinked skills dir; the bootstrap exits 1 on a WARN); 35.2-016, 35.2-017 and 35.2-018 merged 2026-11-01 (job 58, #957/#956/#955, v2.128.0+); 35.2-016, 35.2-017 and 35.2-018 added 2026-11-01 from bootstrapping dev-server (sandbox image vs AppArmor userns, stale skill copies, units enabled while sdlc crashed or the queue said 403); 35.2-015 merged 2026-10-30 (job 51, #942, v2.127.0); 35.2-015 (a repo that builds only on Linux never lands on a Mac worker) added 2026-10-30 from fleet job 49; 35.1-005 and 35.5-011 merged 2026-10-29 (job 47, #931/#932); 35.1-005 (a broken `tailscale whois` reads as unavailable, issue #833) and 35.5-011 (`sdlc fix` runs in its own worktree, issue #799) added 2026-10-29; 35.2-010 and 35.5-010 merged 2026-10-28..29 (jobs 46 and 45, #926/#925, v2.122.0+); 35.5-010 (reconcile on a worker leaves its clone clean) added 2026-10-28 from job 44's `DIRTY_WORKING_TREE` hold; 35.5-007, 35.5-008 and 35.5-009 merged 2026-10-28 (job 44, #920/#919/#921, v2.119.0–v2.121.0); 35.5-007 (a bugfix that only re-ran CI re-checks the merge gate), 35.5-008 (reconcile from an SSH shell reaches the fleet queue) and 35.5-009 (controller tests pass inside an agent worktree) added 2026-10-28 from fleet job 43; 35.2-013 and 35.2-014 merged 2026-10-28 (job 43, #910/#911, v2.117.0/v2.118.0); 35.2-013 (a failed worker self-check names the real error) and 35.2-014 (doctor warns when a Mac worker's Keychain can lock) added 2026-10-28 from the home-lab worker going offline after the v2.116.0 deploy; 35.5-006 (reconcile updates the run's fleet record) added 2026-10-19 from the stale job 12 record; 35.2-012 (doctor checks the marketplace the way the installer sets it up) added 2026-10-19 from the M3 Max bootstrap; 35.2-011 merged 2026-10-19 (fleet job 12, #891 v2.111.0); 35.5-005 (an approved parked job resumes on the worker that holds its run) added 2026-10-19 from job 12; 35.2-011 (Mac worker finds its glab login; bootstrap reports truthfully) added 2026-10-18 from the first M3 Max bootstrap; 35.1-004 merged 2026-10-16 (fleet job 10, #884 v2.107.0); 35.2-009 merged 2026-10-16 (fleet job 9, #877 v2.106.0); 35.2-010 (Linux worker advertises its dashboard) added 2026-10-16 from job 9 review 4; 35.1-004 (queue service listen backlog resets connections on macOS) added 2026-10-16 from job 9; 35.2-007, 35.4-006, 35.5-001 and 35.2-008 merged 2026-10-05..08; 35.2-006 and 35.4-005 merged 2026-10-10..11 (fleet job 3, #858 v2.100.0, #857 v2.101.0); 35.5-004 and 35.5-002 merged 2026-10-11 (job 7, #867 v2.102.0, #868 v2.103.0); 35.5-003 and 35.3-002 building (job 8, M3 Max, 2026-10-16); 35.3-002 (fleet PRs close their issues) added 2026-10-08; 35.5-002, 35.5-003 and 35.5-004 added 2026-10-10 from job 3; 35.2-009 (macOS worker bootstrap and agent drift) added 2026-10-16. authored 2026-10-02; 35.2-005 added 2026-10-03; 35.2-006, 35.2-007, 35.4-005 and 35.4-006 added 2026-10-04 from the first fleet jobs; 35.2-008 (Hetzner Linux worker) added 2026-10-04 after the M3 Max was gated by Little Snitch; 35.5-001 (push committed recovery work before failing) added 2026-10-04 from job 4. Thesis: a build pins
+> **Status: IN PROGRESS (44/45)** — 35.5-012 added 2026-12-12 (a newer run retires the stopped records of the same scope, from a Fleet board carrying four stale "need you" cards); 35.2-019 and 35.2-020 merged 2026-11-01 (job 61, #963/#962, v2.131.0); 35.2-019 and 35.2-020 added 2026-11-01 from the v2.130.0 dev-server deploy (`--replace-stale-skills` wrote into a second clone behind a symlinked skills dir; the bootstrap exits 1 on a WARN); 35.2-016, 35.2-017 and 35.2-018 merged 2026-11-01 (job 58, #957/#956/#955, v2.128.0+); 35.2-016, 35.2-017 and 35.2-018 added 2026-11-01 from bootstrapping dev-server (sandbox image vs AppArmor userns, stale skill copies, units enabled while sdlc crashed or the queue said 403); 35.2-015 merged 2026-10-30 (job 51, #942, v2.127.0); 35.2-015 (a repo that builds only on Linux never lands on a Mac worker) added 2026-10-30 from fleet job 49; 35.1-005 and 35.5-011 merged 2026-10-29 (job 47, #931/#932); 35.1-005 (a broken `tailscale whois` reads as unavailable, issue #833) and 35.5-011 (`sdlc fix` runs in its own worktree, issue #799) added 2026-10-29; 35.2-010 and 35.5-010 merged 2026-10-28..29 (jobs 46 and 45, #926/#925, v2.122.0+); 35.5-010 (reconcile on a worker leaves its clone clean) added 2026-10-28 from job 44's `DIRTY_WORKING_TREE` hold; 35.5-007, 35.5-008 and 35.5-009 merged 2026-10-28 (job 44, #920/#919/#921, v2.119.0–v2.121.0); 35.5-007 (a bugfix that only re-ran CI re-checks the merge gate), 35.5-008 (reconcile from an SSH shell reaches the fleet queue) and 35.5-009 (controller tests pass inside an agent worktree) added 2026-10-28 from fleet job 43; 35.2-013 and 35.2-014 merged 2026-10-28 (job 43, #910/#911, v2.117.0/v2.118.0); 35.2-013 (a failed worker self-check names the real error) and 35.2-014 (doctor warns when a Mac worker's Keychain can lock) added 2026-10-28 from the home-lab worker going offline after the v2.116.0 deploy; 35.5-006 (reconcile updates the run's fleet record) added 2026-10-19 from the stale job 12 record; 35.2-012 (doctor checks the marketplace the way the installer sets it up) added 2026-10-19 from the M3 Max bootstrap; 35.2-011 merged 2026-10-19 (fleet job 12, #891 v2.111.0); 35.5-005 (an approved parked job resumes on the worker that holds its run) added 2026-10-19 from job 12; 35.2-011 (Mac worker finds its glab login; bootstrap reports truthfully) added 2026-10-18 from the first M3 Max bootstrap; 35.1-004 merged 2026-10-16 (fleet job 10, #884 v2.107.0); 35.2-009 merged 2026-10-16 (fleet job 9, #877 v2.106.0); 35.2-010 (Linux worker advertises its dashboard) added 2026-10-16 from job 9 review 4; 35.1-004 (queue service listen backlog resets connections on macOS) added 2026-10-16 from job 9; 35.2-007, 35.4-006, 35.5-001 and 35.2-008 merged 2026-10-05..08; 35.2-006 and 35.4-005 merged 2026-10-10..11 (fleet job 3, #858 v2.100.0, #857 v2.101.0); 35.5-004 and 35.5-002 merged 2026-10-11 (job 7, #867 v2.102.0, #868 v2.103.0); 35.5-003 and 35.3-002 building (job 8, M3 Max, 2026-10-16); 35.3-002 (fleet PRs close their issues) added 2026-10-08; 35.5-002, 35.5-003 and 35.5-004 added 2026-10-10 from job 3; 35.2-009 (macOS worker bootstrap and agent drift) added 2026-10-16. authored 2026-10-02; 35.2-005 added 2026-10-03; 35.2-006, 35.2-007, 35.4-005 and 35.4-006 added 2026-10-04 from the first fleet jobs; 35.2-008 (Hetzner Linux worker) added 2026-10-04 after the M3 Max was gated by Little Snitch; 35.5-001 (push committed recovery work before failing) added 2026-10-04 from job 4. Thesis: a build pins
 > the XPS for 30–90 minutes, dies when the lid closes, and runs while two Macs
 > sit idle a few metres away on the same tailnet. Epic 32 built the durable
 > development queue but deliberately stopped at one host ("multi-host execution
@@ -64,7 +64,7 @@ Hetzner box later with zero redesign.
   `sdlc queue` invocation behaves byte-for-byte as today.
 
 ## Epic Scope
-**Total Stories**: 44 | **Total Points**: 136 | **MVP Stories**: 12 (49 pts)
+**Total Stories**: 45 | **Total Points**: 139 | **MVP Stories**: 12 (49 pts)
 
 ## Features in This Epic
 
@@ -2171,6 +2171,76 @@ was pulled/reset under the user). On this repo, an interrupted `sdlc fix 901`
 
 **Dependencies**: None
 **Risk Level**: Medium
+
+##### Story 35.5-012: A newer run retires the stopped records of the same scope
+**Status**: Not Started
+**User Story**: As FX, I want a failed, aborted or parked run to stop asking
+for me once a newer run has taken over the same work, so that the fleet board
+shows only the runs that still need a decision.
+**Priority**: Should Have
+**Story Points**: 3
+
+Added with FX on 2026-12-12. That day the Fleet overlay showed six "need you"
+cards. Two were live. The others were a failed `kiosque` run already replaced
+by a newer run on the same repo, two earlier failed attempts at
+`nix-install` issue 812, and two parked runs from October and early December
+that nothing had retired. A stopped run keeps its status for ever: only
+`sdlc run-close`, `sdlc runs --prune --finished` (which drops every finished
+run) or `sdlc queue runs prune <id>` remove one, all by hand.
+
+**Acceptance Criteria**:
+- **Given** a registry holding a FAILED, ABORTED or NEEDS_ATTENTION run for a
+  repo **When** a new `sdlc build`, `sdlc fix` or `sdlc resume` run starts on
+  the same repo with a scope that covers the older run's scope **Then** the
+  older record is marked superseded by the new run's id, and the same mark is
+  pushed to the fleet service when one is configured.
+- **Given** a superseded record **When** `sdlc runs`, `sdlc runs --json`, the
+  dashboard or `GET /runs` list it **Then** it reads as `SUPERSEDED` (a
+  terminal state) with `superseded_by` set, its ledger is untouched, and
+  `sdlc runs --active` does not list it.
+- **Given** an older run whose scope is only partly covered by the new run
+  (the new run builds one story of an epic the older run failed on) **Then**
+  the older record is left as it is.
+- **Given** an older stopped run whose branch holds commits that are not on
+  the remote, and the new run works on a different branch **Then** the older
+  record is left as it is and a warning names the branch.
+- **Given** a run that is live (its pid is alive, or its remote worker is
+  online and the run is unfinished) **Then** it is never superseded; the
+  existing refusal of a second live owner still applies.
+- **Given** the fleet service cannot be reached when the mark is pushed
+  **Then** the new run starts anyway and the mark is retried with the run's
+  next record push.
+- **Given** no fleet service is configured **Then** the mark is applied to
+  the local registry only, and local mode otherwise behaves as before.
+
+**Technical Notes**:
+- `RunRegistry` (`registry.py`) has `register`, `mark_finished` and `prune`;
+  `derive_state` returns the recorded status for a finished run. Add
+  `superseded_by` to `RunRecord` and have `derive_state` return `SUPERSEDED`
+  when it is set. Do the marking where a run registers itself, so build, fix
+  and resume share it.
+- Scope cover: a scope is a list of story ids, an epic, an issue or `all`.
+  Compare on the resolved story or issue ids, not on the scope string
+  (`epic-08` covers `08.2-004`; `01.1-003,01.1-004` does not cover `all`).
+- Fleet records travel by `PUT /runs` (`queue_client.py`); the record shape
+  gains the one field. `DELETE /runs/<id>` (`sdlc queue runs prune`) stays
+  the manual tool for a bogus record.
+- The dashboard and `agentic-coding-monitor` treat unknown states as not
+  terminal. Coordinate with agentic-coding-monitor story 16.7-001, which adds
+  `SUPERSEDED` to its terminal states.
+- Out of scope: retiring a stopped run by age. That is a display rule and
+  lives in agentic-coding-monitor (story 16.7-002).
+
+**Definition of Done**:
+- [ ] Code implemented and peer reviewed
+- [ ] Tests: same-scope and covering-scope runs supersede; partial cover,
+      live run and unpushed-commits cases do not; fleet push carries the
+      field; unreachable fleet does not block the new run; `runs --active`
+      and `runs --json` output
+- [ ] User-facing docs updated in the same commit for behavior-changing diffs (README/docs/usage/help; CHANGELOG excluded — Epic-05 owns it)
+
+**Dependencies**: None
+**Risk Level**: Low
 
 ## Epic Sequencing
 
