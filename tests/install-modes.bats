@@ -335,6 +335,19 @@ _run_install() {
     [ "$status" -eq 0 ]
 }
 
+@test "--mcp declares the shared memory server over HTTP" {
+    # The agent-memory endpoint (tailnet-only, ADR-0006 there) is an HTTP MCP
+    # server: no command, a URL. OAuth tokens stay in Claude Code's own store.
+    _run_install --mcp
+    [ "$status" -eq 0 ]
+    run jq -r '.mcpServers.memory.type' "${FAKE_HOME}/.claude.json"
+    [ "$output" = "http" ]
+    run jq -r '.mcpServers.memory.url' "${FAKE_HOME}/.claude.json"
+    [ "$output" = "https://hermes-agent.tailac3c7a.ts.net/mcp" ]
+    run jq -e '.mcpServers.memory | has("command") | not' "${FAKE_HOME}/.claude.json"
+    [ "$status" -eq 0 ]
+}
+
 @test "--mcp is idempotent" {
     _run_install --mcp
     [ "$status" -eq 0 ]

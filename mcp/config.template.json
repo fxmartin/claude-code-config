@@ -7,6 +7,10 @@
     "playwright": {
       "command": "npx",
       "args": ["-y", "@playwright/mcp@latest"]
+    },
+    "memory": {
+      "type": "http",
+      "url": "https://hermes-agent.tailac3c7a.ts.net/mcp"
     }
   }
 }
