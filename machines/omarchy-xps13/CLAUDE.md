@@ -49,9 +49,11 @@ Surveyed 2026-11-08 without root; refreshed 2026-12-05 after the update to
 Omarchy 4.6.0 (versions, display manager, swap, battery, disk, network,
 software, services and boot log), 2026-12-06 after a 24 h checkup (user
 services, Bluetooth and keyring log notes), 2026-12-09 after a log audit
-(kernel, battery, journal access, Docker socket, `cos-push`, 1Password) and
+(kernel, battery, journal access, Docker socket, `cos-push`, 1Password),
 2026-12-10 after the update to Omarchy 4.6.1 and kernel 7.3.6-17 (versions,
-mise tools, pacman hooks, `thermald` and `sshd` log notes).
+mise tools, pacman hooks, `thermald` and `sshd` log notes) and 2026-12-18
+after omarchy-voice and `whisper-cpp` were removed (plugins, software, user
+services).
 Refresh with `omarchy-debug --no-sudo --print`
 (`omarchy debug --no-sudo --print` works too since 4.6.0),
 `inxi -Fxxxz --no-sudo`, `hyprctl monitors`, `hyprctl devices`, `lsusb -t`,
@@ -80,7 +82,7 @@ Refresh with `omarchy-debug --no-sudo --print`
   needs root (`dmidecode -t 17`).
 - GPU: Intel Arc 140V (Xe2, kernel driver `xe`, Mesa Vulkan 1.4), integrated
   only. Intel media driver, compute runtime, Level Zero, oneAPI MKL and DPC++
-  installed. `ggml-vulkan` and `whisper-cpp` are built against it.
+  installed. `ggml-vulkan` is built against it.
 - NPU: Intel AI Boost present (`intel_vpu`, `/dev/accel/accel0`), idle at survey.
 
 **Storage and boot**
@@ -151,7 +153,7 @@ Refresh with `omarchy-debug --no-sudo --print`
   Hooks: `~/.config/omarchy/hooks/{battery-low,font-set,post-boot,post-update,pre-refresh-pacman,theme-set}.d`.
   Plugins: `~/.config/omarchy/plugins/` (`fxmartin.acm`, `fxmartin.stats`,
   `nixfred.infomarchy`, `jankeesvw.time-machine`, `io.github.thisisgm.omapods`,
-  `akshar.radio-atlas`, `voice.indicator`, `voice.orb`, `io.voxtype.settings`,
+  `akshar.radio-atlas`, `io.voxtype.settings`,
   `omamessages`). Menu extension:
   `~/.config/omarchy/extensions/omarchy-menu.jsonc`. Themes: `themes/`,
   `themed/` templates, background set `flexoki-light`, branding in `branding/`.
@@ -180,7 +182,7 @@ Refresh with `omarchy-debug --no-sudo --print`
   `install/core.sh`; the old #694 name-based exclusion of `omarchy` and
   `diagnose-crash` is gone). `--uninstall` removes only those links.
 
-**Installed software** (pacman: 1339 packages, 261 explicit, 3 foreign
+**Installed software** (pacman: 1338 packages, 260 explicit, 3 foreign
 `cellar-hifi`, `en-croissant-bin`, `stockfish`; no Flatpak; repos are Omarchy stable only, `pkgs.omarchy.org`
 and `stable-mirror.omarchy.org`)
 - Omarchy apps: hype, monologue, omacut, omawrite, omasnap, omacalc, omaview,
@@ -210,8 +212,11 @@ and `stable-mirror.omarchy.org`)
   bun, go, node and typst since it was rewritten on 2026-12-09 at 20:50,
   during an `omarchy update` run; the `rustc`, `cargo` and `just` shims now
   fail with "No version is set for shim".
-- AI / local inference: ollama (installed, not running), whisper-cpp with
-  `whisper-server.service`, voxtype, omarchy-voice, ggml-vulkan.
+- AI / local inference: ollama (installed, not running), voxtype,
+  ggml-vulkan. omarchy-voice (OMA, with its `voice.indicator` and `voice.orb`
+  plugins and the `omarchy-voice` and `whisper-server` user units) was
+  uninstalled with `--purge` on 2026-12-18 and `whisper-cpp` was removed the
+  same day; the fork stays in `~/projects/omarchy-voice-local`.
 - Security / system: ufw active (+ ufw-docker; default deny incoming, only
   LocalSend 53317 and the Docker DNS rule allowed on 2026-12-09), sshd active, gnome-keyring,
   fprintd, gitleaks, osv-scanner, restic, smartmontools, snapper, zram-generator,
@@ -219,9 +224,7 @@ and `stable-mirror.omarchy.org`)
 - User services running: syncthing, omarchy-tailscale-receive, voxtype,
   cellar, acmd, owed, librepods, bt-agent, hypridle, omarchy-fcitx5,
   omarchy-browser-prewarm, omarchy-crash-watch, omarchy-sleep-lock.
-  `xps-nas-backup-tunnel` is static and starts on demand. `whisper-server`
-  and `omarchy-voice` were stopped by hand on 2026-12-05 and both units are
-  disabled.
+  `xps-nas-backup-tunnel` is static and starts on demand.
 - System services running: NetworkManager + wpa_supplicant, tailscaled,
   bluetooth, bolt, cups, avahi, sshd, proton VPN, thermald, intel_lpmd,
   power-profiles-daemon, upower, udisks2, greetd, limine-snapper-sync,
