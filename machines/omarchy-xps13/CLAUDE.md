@@ -154,7 +154,8 @@ Refresh with `omarchy-debug --no-sudo --print`
   Plugins: `~/.config/omarchy/plugins/` (`fxmartin.acm`, `fxmartin.stats`,
   `jankeesvw.time-machine`, `io.github.thisisgm.omapods`,
   `akshar.radio-atlas`, `io.voxtype.settings`,
-  `omamessages`). Menu extension:
+  `io.github.fross100.omaplug`, `io.github.itscallssh.nap`,
+  `yamz8.newmarchy`, `omamessages`). Menu extension:
   `~/.config/omarchy/extensions/omarchy-menu.jsonc`. Themes: `themes/`,
   `themed/` templates, background set `flexoki-light`, branding in `branding/`.
 - Shipped defaults for every app live in `/usr/share/omarchy/config/<app>`;
