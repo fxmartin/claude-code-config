@@ -152,7 +152,7 @@ Refresh with `omarchy-debug --no-sudo --print`
 - Omarchy shell (bar, plugins, idle/lock): `~/.config/omarchy/shell.json`.
   Hooks: `~/.config/omarchy/hooks/{battery-low,font-set,post-boot,post-update,pre-refresh-pacman,theme-set}.d`.
   Plugins: `~/.config/omarchy/plugins/` (`fxmartin.acm`, `fxmartin.stats`,
-  `nixfred.infomarchy`, `jankeesvw.time-machine`, `io.github.thisisgm.omapods`,
+  `jankeesvw.time-machine`, `io.github.thisisgm.omapods`,
   `akshar.radio-atlas`, `io.voxtype.settings`,
   `omamessages`). Menu extension:
   `~/.config/omarchy/extensions/omarchy-menu.jsonc`. Themes: `themes/`,
