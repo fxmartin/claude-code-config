@@ -51,9 +51,11 @@ software, services and boot log), 2026-12-06 after a 24 h checkup (user
 services, Bluetooth and keyring log notes), 2026-12-09 after a log audit
 (kernel, battery, journal access, Docker socket, `cos-push`, 1Password),
 2026-12-10 after the update to Omarchy 4.6.1 and kernel 7.3.6-17 (versions,
-mise tools, pacman hooks, `thermald` and `sshd` log notes) and 2026-12-18
+mise tools, pacman hooks, `thermald` and `sshd` log notes), 2026-12-18
 after omarchy-voice and `whisper-cpp` were removed (plugins, software, user
-services).
+services) and 2026-12-25 after the update to Omarchy 4.6.3 and kernel
+7.3.10-6 (versions, swap, kernel command line, journal cap, battery, disk,
+snapshots, user services, log notes).
 Refresh with `omarchy-debug --no-sudo --print`
 (`omarchy debug --no-sudo --print` works too since 4.6.0),
 `inxi -Fxxxz --no-sudo`, `hyprctl monitors`, `hyprctl devices`, `lsusb -t`,
@@ -63,11 +65,16 @@ Refresh with `omarchy-debug --no-sudo --print`
 - Dell XPS 13 9350, board `0MMW13` rev A01, SKU `0CC9`. BIOS 1.26.0
   (2026-09-21, installed through fwupd on 2026-11-21). UEFI 2.70, Secure Boot
   off, TPM 2.0 (`/dev/tpm0`), measured UKI.
-- Omarchy 4.6.1-1 (`omarchy-version`), kernel `linux-omarchy` 7.3.6-17, systemd 262,
+- Omarchy 4.6.3-1 (`omarchy-version`), kernel `linux-omarchy` 7.3.10-6, systemd 262,
   Hyprland 0.57.2 under uwsm, greetd display manager (SDDM is still installed
   but disabled since 4.6.0), Limine 12.11.3 bootloader. `omarchy-boot-secure`,
   `sbctl` and `systemd-boot-omarchy-signed` are installed but Secure Boot
   stays off.
+- Kernel command line: since 2026-12-19 the local
+  `/etc/limine-entry-tool.d/crash-capture.conf` adds
+  `efi_pstore.pstore_disable=0 softlockup_panic=1` and `systemd-pstore` is
+  enabled, set up after the hard freeze of that day. `/sys/fs/pstore` and
+  `/var/lib/systemd/pstore` (root) were empty on 2026-12-25.
 - Locale `en_US.UTF-8`, keyboard `fr` (console, X11 and Hyprland, option
   `omarchy:shift_caps_compose`), time zone Europe/Luxembourg, NTP on.
 - Fingerprint reader enrolled for `fxmartin` (Goodix MOC, right index finger).
@@ -87,16 +94,26 @@ Refresh with `omarchy-debug --no-sudo --print`
 
 **Storage and boot**
 - SK hynix PVC10 1024 GB NVMe (DRAM-less, PCIe 4.0 x4, firmware 61001171), 31 °C.
-  SMART needs root (`smartctl`, `nvme smart-log`); on 2026-12-09 it passed with
-  0 % wear, 6.75 TB written, no media errors and 22 unsafe shutdowns in 58
-  power cycles. `btrfs device stats /` was all zero.
+  SMART needs root (`smartctl`, `nvme smart-log`); on 2026-12-25 it passed with
+  0 % wear, 7.20 TB written, no media errors and 23 unsafe shutdowns in 62
+  power cycles (22 in 58 on 2026-12-09; the extra one is the 2026-12-19
+  freeze). `btrfs device stats /` was all zero; no scrub has ever run.
 - GPT: `nvme0n1p1` 2 GiB vfat `/boot`; `nvme0n1p2` LUKS → `/dev/mapper/root`
   btrfs, subvolume `@` on `/` plus `/home`, `/var/log`, `/var/cache/pacman/pkg`.
-  ~255 GiB used of 952 GiB. Snapper snapshots synced to Limine
-  (`limine-snapper-sync`); `snapper list` needs root.
-- Swap: 8 GiB zram (lzo-rle, priority 100) + 31 GiB `/swap/swapfile` (priority 0)
-  with `resume=` on the kernel cmdline, so hibernate to the swapfile is
-  configured. Swappiness 1, cache-pressure 100. Suspend is s2idle. Before
+  ~278 GiB used of 952 GiB. Snapper snapshots synced to Limine
+  (`limine-snapper-sync`); `snapper list` needs root. Limine keeps five
+  snapshot entries; on 2026-12-25 all of them booted a 7.3.10 build, so no
+  entry was left for 7.3.8-4, the last kernel that had run for days.
+- Swap: 8 GiB zram (lzo-rle, priority 100) only in normal use. The 31 GiB
+  `/swap/swapfile` is `noauto` in `/etc/fstab` since the Omarchy 4.6.2
+  migration of 2026-12-23: `omarchy-hibernate-swap.service` turns it on just
+  before hibernating and off after resume, and a logind drop-in sets
+  `SYSTEMD_BYPASS_HIBERNATION_MEMORY_CHECK=1`. `resume=` is still on the
+  kernel cmdline. Not yet exercised as of 2026-12-25; the one hibernation in
+  the logs (2026-12-22, kernel 7.3.8-4) used the old always-on swapfile and
+  resumed with `Hardware changed while hibernated`, `BT reprobe failed`, an
+  `intel-ipu7` firmware authentication failure and an unknown NMI.
+  Swappiness 1, cache-pressure 100. Suspend is s2idle. Before
   4.6.0 this was 31 GiB zstd zram with swappiness 150 and cache-pressure 50;
   the zram drop-in is now `/usr/lib/systemd/zram-generator.conf.d/90-omarchy.conf`.
 
@@ -119,8 +136,8 @@ Refresh with `omarchy-debug --no-sudo --print`
   (`btintel_pcie`, `hci0`, adapter name `omarchy-xps13`).
 - Ports: two USB-C / Thunderbolt 4 (USB4) ports (`00:07.0`, `00:07.2`, Intel
   Gen16 controllers via `bolt`). No USB-A, HDMI or Ethernet on the chassis.
-- Battery: Dell `J7H5M58C` 54 Wh Li-polymer, 54 cycles, health 100 %
-  (54.3 of 54.1 Wh per `upower` on 2026-12-09; it read ~93 % on 2026-12-05).
+- Battery: Dell `J7H5M58C` 54 Wh Li-polymer, 62 cycles, health 100 %
+  (54.3 of 54.1 Wh per `upower` on 2026-12-25; it read ~93 % on 2026-12-05).
   Charge mode `Custom` with thresholds 50/90 since 2026-12-09, set as root by
   writing `Custom` to `/sys/class/power_supply/BAT0/charge_types`; under
   `Adaptive` it charged to 100 %. `omarchy-battery-limit` reports this
@@ -132,7 +149,7 @@ Refresh with `omarchy-debug --no-sudo --print`
   USB devices (camera bridge, Goodix fingerprint). All Thunderbolt DP outputs
   disconnected.
 - Known dock: Ugreen TBT5 Docking Station 17-in-1 (USB4), authorised in `bolt`
-  with `iommu` policy, last connected 2026-11-12.
+  with `iommu` policy, last connected 2026-12-20.
 - Bluetooth: only François-Xavier's AirPods are paired. Known devices include
   iPad mini 7, Plaud Note Pro, Samsung The Frame 55, a RingConn Gen3, several
   Schneider BLE devices and a Hue Signe gradient floor lamp. None connected
@@ -183,7 +200,7 @@ Refresh with `omarchy-debug --no-sudo --print`
   `install/core.sh`; the old #694 name-based exclusion of `omarchy` and
   `diagnose-crash` is gone). `--uninstall` removes only those links.
 
-**Installed software** (pacman: 1338 packages, 260 explicit, 3 foreign
+**Installed software** (pacman: 1327 packages, 261 explicit, 3 foreign
 `cellar-hifi`, `en-croissant-bin`, `stockfish`; no Flatpak; repos are Omarchy stable only, `pkgs.omarchy.org`
 and `stable-mirror.omarchy.org`)
 - Omarchy apps: hype, monologue, omacut, omawrite, omasnap, omacalc, omaview,
@@ -204,15 +221,16 @@ and `stable-mirror.omarchy.org`)
   compose + buildx (daemon inactive, `docker.socket` enabled and listening; the socket needs the `docker` group), Podman 6
   + podman-compose, clang/llvm 23, cmake, ninja, JDK 21 and 27, .NET runtime,
   Ruby 3.4, Lua 5.1 + luarocks, Qt 6 tools, tree-sitter, shellcheck, bats,
-  playwright-cli. From pacman since 4.6.0: `claude-code` 2.1.341,
-  `openai-codex` 0.175.0, `opencode`, `pi-coding-agent`, python 3.14, uv 0.13
+  playwright-cli. From pacman since 4.6.0: `claude-code` 2.1.358,
+  `openai-codex` 0.180.0, `opencode`, `pi-coding-agent`, python 3.14, uv 0.13
   (`claude` and `codex` resolve through
   `~/.local/state/omarchy/agent-accounts/bin`). Via mise: bun 1.3.14,
   node 26.15, go 1.27.5, typst 0.15.1. rust 1.98.1, just 1.58.0 and gh are
   still installed under mise but `~/.config/mise/config.toml` has listed only
-  bun, go, node and typst since it was rewritten on 2026-12-09 at 20:50,
-  during an `omarchy update` run; the `rustc`, `cargo` and `just` shims now
-  fail with "No version is set for shim".
+  bun, go, node and typst after it was rewritten on 2026-12-09 at 20:50,
+  during an `omarchy update` run, and the `rustc`, `cargo` and `just` shims
+  failed with "No version is set for shim". Fixed on 2026-12-10 with
+  `mise use -g rust@1.98.1 just@1.58.0`; all three ran on 2026-12-25.
 - AI / local inference: ollama (installed, not running), voxtype,
   ggml-vulkan. omarchy-voice (OMA, with its `voice.indicator` and `voice.orb`
   plugins and the `omarchy-voice` and `whisper-server` user units) was
@@ -224,8 +242,12 @@ and `stable-mirror.omarchy.org`)
   bolt, fwupd, intel-ucode, android-tools.
 - User services running: syncthing, omarchy-tailscale-receive, voxtype,
   cellar, acmd, owed, librepods, bt-agent, hypridle, omarchy-fcitx5,
-  omarchy-browser-prewarm, omarchy-crash-watch, omarchy-sleep-lock.
-  `xps-nas-backup-tunnel` is static and starts on demand.
+  omarchy-browser-prewarm, omarchy-crash-watch, omarchy-sleep-lock,
+  omarchy-nap (plugin `io.github.itscallssh.nap`).
+  `xps-nas-backup-tunnel` is static and starts on demand. User timers:
+  `cos-push`, `calibre-nas-sync`, `koreader-state-backup`,
+  `agent-sessions-backup`, `omarchy-time-machine@tnas-xps`. Proton Mail
+  Bridge listens on 127.0.0.1:1025 and :1143.
 - System services running: NetworkManager + wpa_supplicant, tailscaled,
   bluetooth, bolt, cups, avahi, sshd, proton VPN, thermald, intel_lpmd,
   power-profiles-daemon, upower, udisks2, greetd, limine-snapper-sync,
@@ -264,6 +286,19 @@ address was up. Omarchy 4.6.1 added the pacman hooks
 last one builds the boot image a second time whenever `omarchy-settings` is
 upgraded. `pam_exec … omarchy-hw-laptop-closed failed: exit code 1` at every
 `sudo` or polkit prompt is the lid-open answer of that helper, not a fault.
+`thermald` aborted again while stopping at the 2026-12-25 reboot, with the
+same assertion: a pattern at shutdown, harmless so far. The journal is capped
+at 100 MiB by `/etc/systemd/journald.conf.d/10-omarchy.conf` (in force by
+2026-12-20), which is about 6 days here, so 30-day look-backs no longer
+work. Omarchy 4.6.2 and 4.6.3 added the pacman hooks
+`00-omarchy-update-guard` (aborts an upgrade not started through
+`omarchy update`) and `90-omarchy-boot-splash`, and migration 1797234598
+removed the Lunar Lake `omarchy-intel-lpmd-wake-boost` sleep hook once
+`intel-lpmd` 0.1.1 was in. `powerprofilesctl set balanced` dumped core once at
+the 2026-12-25 login (Python aborting during interpreter exit, profile
+applied); cause open. Wi-Fi power save stays off on battery too: the BE200 is
+on Omarchy's broken-firmware list. LVFS offered BIOS 1.27.1 on 2026-12-25
+(urgency High, "improved the stability of the system"); not installed.
 
 **Needs root on this machine (ask first)**: `dmidecode`, `smartctl` /
 `nvme smart-log`, `snapper list`, `fwupdmgr refresh`, the Docker socket,
