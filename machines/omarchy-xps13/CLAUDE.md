@@ -233,10 +233,10 @@ and `stable-mirror.omarchy.org`)
   failed with "No version is set for shim". Fixed on 2026-12-10 with
   `mise use -g rust@1.98.1 just@1.58.0`; all three ran on 2026-12-25.
 - AI / local inference: ollama (installed, not running), voxtype 1.4.4,
-  ggml-vulkan. The voxtype daemon runs from the local unit
-  `~/.config/systemd/user/voxtype.service` (2026-09-21), which shadows the
-  packaged one, so the `DISABLE_RTKIT=1` and `LimitRTPRIO=0` lines the 1.4.4
-  unit added against rtkit SIGKILLs are not in effect. omarchy-voice (OMA, with its `voice.indicator` and `voice.orb`
+  ggml-vulkan. The voxtype daemon runs from the packaged unit since
+  2026-12-28, with the `DISABLE_RTKIT=1` and `LimitRTPRIO=0` lines 1.4.4
+  added against rtkit SIGKILLs; the local unit that shadowed it since
+  2026-09-21 is kept as `~/.config/systemd/user/voxtype.service.bak.1798448911`. omarchy-voice (OMA, with its `voice.indicator` and `voice.orb`
   plugins and the `omarchy-voice` and `whisper-server` user units) was
   uninstalled with `--purge` on 2026-12-18 and `whisper-cpp` was removed the
   same day; the fork stays in `~/projects/omarchy-voice-local`.
