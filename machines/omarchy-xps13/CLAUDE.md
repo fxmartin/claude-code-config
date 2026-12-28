@@ -53,9 +53,10 @@ services, Bluetooth and keyring log notes), 2026-12-09 after a log audit
 2026-12-10 after the update to Omarchy 4.6.1 and kernel 7.3.6-17 (versions,
 mise tools, pacman hooks, `thermald` and `sshd` log notes), 2026-12-18
 after omarchy-voice and `whisper-cpp` were removed (plugins, software, user
-services) and 2026-12-25 after the update to Omarchy 4.6.3 and kernel
+services), 2026-12-25 after the update to Omarchy 4.6.3 and kernel
 7.3.10-6 (versions, swap, kernel command line, journal cap, battery, disk,
-snapshots, user services, log notes).
+snapshots, user services, log notes) and 2026-12-28 after the update to
+kernel 7.3.11-1 (kernel, battery, disk, snapshots, voxtype unit, log notes).
 Refresh with `omarchy-debug --no-sudo --print`
 (`omarchy debug --no-sudo --print` works too since 4.6.0),
 `inxi -Fxxxz --no-sudo`, `hyprctl monitors`, `hyprctl devices`, `lsusb -t`,
@@ -65,7 +66,7 @@ Refresh with `omarchy-debug --no-sudo --print`
 - Dell XPS 13 9350, board `0MMW13` rev A01, SKU `0CC9`. BIOS 1.26.0
   (2026-09-21, installed through fwupd on 2026-11-21). UEFI 2.70, Secure Boot
   off, TPM 2.0 (`/dev/tpm0`), measured UKI.
-- Omarchy 4.6.3-1 (`omarchy-version`), kernel `linux-omarchy` 7.3.10-6, systemd 262,
+- Omarchy 4.6.3-1 (`omarchy-version`), kernel `linux-omarchy` 7.3.11-1, systemd 262,
   Hyprland 0.57.2 under uwsm, greetd display manager (SDDM is still installed
   but disabled since 4.6.0), Limine 12.11.3 bootloader. `omarchy-boot-secure`,
   `sbctl` and `systemd-boot-omarchy-signed` are installed but Secure Boot
@@ -74,7 +75,7 @@ Refresh with `omarchy-debug --no-sudo --print`
   `/etc/limine-entry-tool.d/crash-capture.conf` adds
   `efi_pstore.pstore_disable=0 softlockup_panic=1` and `systemd-pstore` is
   enabled, set up after the hard freeze of that day. `/sys/fs/pstore` and
-  `/var/lib/systemd/pstore` (root) were empty on 2026-12-25.
+  `/var/lib/systemd/pstore` (root) were empty on 2026-12-28.
 - Locale `en_US.UTF-8`, keyboard `fr` (console, X11 and Hyprland, option
   `omarchy:shift_caps_compose`), time zone Europe/Luxembourg, NTP on.
 - Fingerprint reader enrolled for `fxmartin` (Goodix MOC, right index finger).
@@ -94,22 +95,22 @@ Refresh with `omarchy-debug --no-sudo --print`
 
 **Storage and boot**
 - SK hynix PVC10 1024 GB NVMe (DRAM-less, PCIe 4.0 x4, firmware 61001171), 31 °C.
-  SMART needs root (`smartctl`, `nvme smart-log`); on 2026-12-25 it passed with
-  0 % wear, 7.20 TB written, no media errors and 23 unsafe shutdowns in 62
+  SMART needs root (`smartctl`, `nvme smart-log`); on 2026-12-28 it passed with
+  0 % wear, 7.23 TB written, no media errors and 23 unsafe shutdowns in 62
   power cycles (22 in 58 on 2026-12-09; the extra one is the 2026-12-19
   freeze). `btrfs device stats /` was all zero; no scrub has ever run.
 - GPT: `nvme0n1p1` 2 GiB vfat `/boot`; `nvme0n1p2` LUKS → `/dev/mapper/root`
   btrfs, subvolume `@` on `/` plus `/home`, `/var/log`, `/var/cache/pacman/pkg`.
-  ~278 GiB used of 952 GiB. Snapper snapshots synced to Limine
+  ~276 GiB used of 952 GiB. Snapper snapshots synced to Limine
   (`limine-snapper-sync`); `snapper list` needs root. Limine keeps five
-  snapshot entries; on 2026-12-25 all of them booted a 7.3.10 build, so no
-  entry was left for 7.3.8-4, the last kernel that had run for days.
+  snapshot entries; on 2026-12-28 all five (63 to 67) booted 7.3.10-6, the
+  kernel that had run for the three days before 7.3.11-1.
 - Swap: 8 GiB zram (lzo-rle, priority 100) only in normal use. The 31 GiB
   `/swap/swapfile` is `noauto` in `/etc/fstab` since the Omarchy 4.6.2
   migration of 2026-12-23: `omarchy-hibernate-swap.service` turns it on just
   before hibernating and off after resume, and a logind drop-in sets
   `SYSTEMD_BYPASS_HIBERNATION_MEMORY_CHECK=1`. `resume=` is still on the
-  kernel cmdline. Not yet exercised as of 2026-12-25; the one hibernation in
+  kernel cmdline. Not yet exercised as of 2026-12-28; the one hibernation in
   the logs (2026-12-22, kernel 7.3.8-4) used the old always-on swapfile and
   resumed with `Hardware changed while hibernated`, `BT reprobe failed`, an
   `intel-ipu7` firmware authentication failure and an unknown NMI.
@@ -136,8 +137,8 @@ Refresh with `omarchy-debug --no-sudo --print`
   (`btintel_pcie`, `hci0`, adapter name `omarchy-xps13`).
 - Ports: two USB-C / Thunderbolt 4 (USB4) ports (`00:07.0`, `00:07.2`, Intel
   Gen16 controllers via `bolt`). No USB-A, HDMI or Ethernet on the chassis.
-- Battery: Dell `J7H5M58C` 54 Wh Li-polymer, 62 cycles, health 100 %
-  (54.3 of 54.1 Wh per `upower` on 2026-12-25; it read ~93 % on 2026-12-05).
+- Battery: Dell `J7H5M58C` 54 Wh Li-polymer, 63 cycles, health 100 %
+  (54.3 of 54.1 Wh per `upower` on 2026-12-28; it read ~93 % on 2026-12-05).
   Charge mode `Custom` with thresholds 50/90 since 2026-12-09, set as root by
   writing `Custom` to `/sys/class/power_supply/BAT0/charge_types`; under
   `Adaptive` it charged to 100 %. `omarchy-battery-limit` reports this
@@ -231,8 +232,11 @@ and `stable-mirror.omarchy.org`)
   during an `omarchy update` run, and the `rustc`, `cargo` and `just` shims
   failed with "No version is set for shim". Fixed on 2026-12-10 with
   `mise use -g rust@1.98.1 just@1.58.0`; all three ran on 2026-12-25.
-- AI / local inference: ollama (installed, not running), voxtype,
-  ggml-vulkan. omarchy-voice (OMA, with its `voice.indicator` and `voice.orb`
+- AI / local inference: ollama (installed, not running), voxtype 1.4.4,
+  ggml-vulkan. The voxtype daemon runs from the local unit
+  `~/.config/systemd/user/voxtype.service` (2026-09-21), which shadows the
+  packaged one, so the `DISABLE_RTKIT=1` and `LimitRTPRIO=0` lines the 1.4.4
+  unit added against rtkit SIGKILLs are not in effect. omarchy-voice (OMA, with its `voice.indicator` and `voice.orb`
   plugins and the `omarchy-voice` and `whisper-server` user units) was
   uninstalled with `--purge` on 2026-12-18 and `whisper-cpp` was removed the
   same day; the fork stays in `~/projects/omarchy-voice-local`.
@@ -296,9 +300,18 @@ work. Omarchy 4.6.2 and 4.6.3 added the pacman hooks
 removed the Lunar Lake `omarchy-intel-lpmd-wake-boost` sleep hook once
 `intel-lpmd` 0.1.1 was in. `powerprofilesctl set balanced` dumped core once at
 the 2026-12-25 login (Python aborting during interpreter exit, profile
-applied); cause open. Wi-Fi power save stays off on battery too: the BE200 is
+applied); it did not repeat at the 2026-12-28 login. Wi-Fi power save stays off on battery too: the BE200 is
 on Omarchy's broken-firmware list. LVFS offered BIOS 1.27.1 on 2026-12-25
-(urgency High, "improved the stability of the system"); not installed.
+(urgency High, "improved the stability of the system"); still not installed
+on 2026-12-28. At the first boot of kernel 7.3.11-1 (2026-12-28) the user
+manager started 0.6 s before `bluetooth.service`, so `bt-agent` was skipped
+by its `ExecCondition` and never retried (started by hand afterwards), and
+`thermald` logged `NO RAPL sysfs present` and `Thermal DTS: No coretemp
+sysfs found` at start; whether that boot order recurs is open. `thermald`
+stopped cleanly at that reboot. On 7.3.10-6 every resume from s2idle logged
+`intel-ipu7 0000:00:05.0: Failed to get runtime PM` (6 of 6). The 2026-12-26
+burst of `cos-push`, `systemd-resolved` and Syncthing relay failures came
+from an unstable Wi-Fi link away from home, not from the machine.
 
 **Needs root on this machine (ask first)**: `dmidecode`, `smartctl` /
 `nvme smart-log`, `snapper list`, `fwupdmgr refresh`, the Docker socket,
