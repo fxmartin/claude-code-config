@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.140.3] - 2026-12-31
+
+### Fixed
+
+- fix(templates): run gitlab-ci ruff job on the uv image (#1003) (#1004)
+
+
 ## [v2.140.2] - 2026-12-31
 
 ### Fixed
