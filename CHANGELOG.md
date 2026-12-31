@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.140.5] - 2026-12-31
+
+### Fixed
+
+- fix(fix): accept --preflight-timeout on sdlc fix (#968) (#1008)
+
+
 ## [v2.140.4] - 2026-12-31
 
 ### Fixed
