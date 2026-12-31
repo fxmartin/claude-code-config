@@ -1656,17 +1656,12 @@ def test_default_preflight_timeout_default_fits_a_large_suite() -> None:
 
 
 def test_fix_issue_preflight_uses_the_same_default() -> None:
-    """`sdlc fix` calls default_preflight() with no timeout and exposes no
-    flag to raise it, so the default is the only lever that path has."""
-    import inspect
+    """`sdlc fix` defaults to the same ceiling as build and (issue #968) exposes
+    `--preflight-timeout` to raise it."""
+    from sdlc.fix_issue import FixBatchOptions, FixOptions
 
-    from sdlc import fix_issue
-
-    src = inspect.getsource(fix_issue)
-    # Story 35.4-005: the only addition is the callback that carries the failure
-    # reason into the run's ledger — still no timeout argument.
-    assert "default_preflight(on_failure=failures.append)" in src
-    assert "default_preflight(timeout" not in src
+    assert FixOptions(issue=1).preflight_timeout == BuildOptions().preflight_timeout
+    assert FixBatchOptions(target="all").preflight_timeout == BuildOptions().preflight_timeout
 
 
 # ---------------------------------------------------------------------------

@@ -335,7 +335,7 @@ def test_gitlab_cr_merge_reports_the_landing_sha_and_the_operator_command():
     cr = adapter.cr_merge("5")
     assert cr.merge_sha == "c0ffee" and cr.state == "merged"
     assert runner.calls[0][:4] == ["glab", "mr", "merge", "5"]
-    assert adapter.merge_command("5") == "glab mr merge 5 --yes"
+    assert adapter.merge_command("5") == "glab mr merge 5 --yes --auto-merge=false"
 
 
 def test_adapter_without_mergeability_raises_so_the_agent_handles_it():

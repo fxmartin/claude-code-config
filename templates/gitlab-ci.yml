@@ -16,7 +16,7 @@
 # Assumptions for the target repo (verified by the adoption preflight, 23.6-002):
 #   - `.gitleaks.toml`     — gitleaks allowlist/config (secret scan)
 #   - `.commitlintrc.json` — commitlint config (commit-format gate)
-#   - a Python project managed with `uv` (pytest + ruff), and `tests/*.bats`.
+#   - a Python project managed with `uv` (pytest + ruff, both in the `dev` extra), and `tests/*.bats`.
 # Jobs whose tooling a given repo does not use can be removed; the validator
 # (`scripts/validate-gitlab-ci.sh`) checks the full gate set is present.
 
@@ -58,9 +58,12 @@ shellcheck:
 
 ruff:
   stage: lint
-  image: ghcr.io/astral-sh/ruff:latest
+  # Not ghcr.io/astral-sh/ruff: that image has no `sh`, so the runner
+  # system-fails. ruff comes from the project's `dev` extra instead.
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
   script:
-    - ruff check .
+    - uv sync --extra dev
+    - uv run --no-sync ruff check .
 
 # JSON validity + JSON-schema / contract checks. GitHub: `static-checks`
 # ("Validate JSON") + `contract-checks`.
