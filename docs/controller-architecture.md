@@ -2857,7 +2857,9 @@ authoritative for the worker; the table is the fleet's summary.
   `PUT /runs` is replayed once, so an unreachable service can hold a build's start
   or finish for about 6 s. A record the local write could not store is not
   pushed. The `worker` name is `SDLC_WORKER` (set by `queue run --worker` for its
-  jobs), else the short hostname. Nothing outlives a build that dies outside a
+  jobs), else the installed worker agent's `--worker` — a build started by hand
+  belongs to the worker that machine runs, and takes its `--dashboard-url` too —
+  else the short hostname. Nothing outlives a build that dies outside a
   worker, so its row keeps its last pushed status (its own host shows `DEAD`).
 - **Upsert.** `PUT /runs` and the worker's writes share one upsert: a finished
   row is final against its own pid — a stale in-progress write cannot reopen it,
