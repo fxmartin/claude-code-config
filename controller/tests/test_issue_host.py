@@ -1456,3 +1456,17 @@ def test_gitlab_cr_merge_raises_when_mr_is_still_open() -> None:
     runner = FakeRunner({"mr view": (0, view, ""), "mr merge": (0, "", "")})
     with pytest.raises(ih.IssueHostError, match="still open"):
         ih.GitLabAdapter(runner=runner).cr_merge("5")
+
+
+def test_gitlab_cr_merge_tolerates_unreadable_view_after_merge() -> None:
+    runner = FakeRunner({"mr view": (1, "", "boom"), "mr merge": (0, "", "")})
+    cr = ih.GitLabAdapter(runner=runner).cr_merge("5")
+    assert cr.state == "merged"
+    assert cr.merge_sha is None
+
+
+def test_gitlab_cr_checks_maps_head_pipeline_jobs() -> None:
+    jobs = json.dumps([{"name": "lint", "status": "success"}])
+    runner = FakeRunner({"mr view": (0, _stale_pipeline_view(), ""), "pipelines/": (0, jobs, "")})
+    checks = ih.GitLabAdapter(runner=runner).cr_checks("5")
+    assert [name for name, _ in checks.checks] == ["lint"]
