@@ -39,7 +39,7 @@ the `contract-checks` and `bats` CI jobs.
 | ------------------ | ---------------- | ------------------------------------------------ |
 | `.gitleaks.toml`   | `secrets-scan`   | Same allowlist/config as the local pre-commit.   |
 | `.commitlintrc.json` | `commit-format` | Conventional-commit rules.                       |
-| `uv` + `pyproject.toml` | `pytest`, `ruff` | Python project managed with `uv`.           |
+| `uv` + `pyproject.toml` | `pytest`, `ruff` | Python project managed with `uv`; `ruff` and `pytest` must be in the `dev` extra.           |
 | `tests/*.bats`     | `bats`           | Behaviour/shell tests.                           |
 | `scripts/risk-gate-detect.sh` | `risk-gate` | Vendored detector, reused byte-for-byte from GitHub. |
 | `controller/src/sdlc/config/high-risk-patterns.yaml` | `risk-gate` | Vendored high-risk pattern list (or `RISK_GATE_CONFIG` pointing elsewhere). |
@@ -56,7 +56,7 @@ set of checks passed on both hosts.
 | ----------------------- | ------------------------------------------- | ------------------------------------- | ---------------------------- |
 | Secret scan             | `secrets-scan` job                          | `secrets-scan` (stage `secret-scan`)  | gitleaks + `.gitleaks.toml`  |
 | Lint — shell            | `static-checks` (Shellcheck step)           | `shellcheck` (stage `lint`)           | shellcheck `--severity=warning` |
-| Lint — Python           | (target-repo gate)                          | `ruff` (stage `lint`)                 | ruff                         |
+| Lint — Python           | (target-repo gate)                          | `ruff` (stage `lint`)                 | ruff (from the `dev` extra)  |
 | JSON / schema / contract | `static-checks` (Validate JSON) + `contract-checks` | `json-schema` (stage `lint`)  | jq                           |
 | Commit format           | `commit-format` (PR-only)                   | `commit-format` (MR-only)             | commitlint                   |
 | High-risk approval gate | `risk-gate` (PR-only)                       | `risk-gate` (MR-only)                 | `scripts/risk-gate-detect.sh` |
