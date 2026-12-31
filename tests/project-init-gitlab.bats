@@ -52,7 +52,9 @@ gitlab_url: http://gitlab.test'
 }
 
 @test "mirror command and split-brain warning are in the summary rules" {
-  grep -Fq 'local-ci-cd mirror add root/<project-name> --username x-access-token --token-env LOCAL_CI_CD_MIRROR_GITHUB_TOKEN' "$RULES"
+  # --target is required by `local-ci-cd mirror add`; without it the printed
+  # command fails on the appliance.
+  grep -Fq 'local-ci-cd mirror add root/<project-name> --target https://github.com/<owner>/<project-name>.git --username x-access-token --token-env LOCAL_CI_CD_MIRROR_GITHUB_TOKEN --keep-divergent-refs' "$RULES"
   grep -Fq 'keep_divergent_refs' "$RULES"
 }
 
