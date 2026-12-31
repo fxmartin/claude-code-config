@@ -7,6 +7,13 @@
   "type": "object",
   "additionalProperties": true,
   "required": ["branch_name", "build_status", "commit_sha"],
+  "if": {
+    "properties": {"build_status": {"const": "SUCCESS"}},
+    "required": ["build_status"]
+  },
+  "then": {
+    "properties": {"commit_sha": {"minLength": 1}}
+  },
   "properties": {
     "branch_name": {
       "type": "string",
@@ -20,8 +27,15 @@
     },
     "commit_sha": {
       "type": "string",
-      "minLength": 1,
-      "description": "SHA of the commit the agent produced."
+      "description": "SHA of the commit the agent produced; empty only when build_status is FAILED."
+    },
+    "existing_commit_sha": {
+      "type": "string",
+      "description": "Head of a branch an earlier attempt already pushed, when the agent found one."
+    },
+    "failure_reason": {
+      "type": "string",
+      "description": "Why the build could not proceed, when build_status is FAILED."
     },
     "pr_number": {
       "type": "integer",

@@ -680,8 +680,13 @@ def render_build_prompt(
     opts: FixOptions,
     *,
     cr_terms: ChangeRequestTerms = GITHUB_CR_TERMS,
+    existing_branch_sha: str | None = None,
 ) -> str:
     """Render the build-agent prompt for a fix run (issue #436, #606).
+
+    ``existing_branch_sha`` (issue #995) is the head of ``feature/issue-<n>`` on
+    the remote when an earlier, killed attempt already pushed it: the agent then
+    continues from that branch instead of failing on ``checkout -b``.
 
     ``cr_terms`` (Story 23.2-001) carries the host-correct change-request
     phrasing — PR/`gh` on GitHub, MR/`glab` on GitLab — resolved once per run
@@ -701,21 +706,34 @@ def render_build_prompt(
         deliver = (
             f"6. Commit locally only — the coverage agent pushes and opens the {abbr}.\n"
         )
+    if existing_branch_sha:
+        branch_step = (
+            f"1. The branch {branch} already exists on origin at {existing_branch_sha} "
+            "(an earlier attempt pushed it). Do NOT create it: run "
+            f"`git fetch origin && git checkout -B {branch} origin/{branch}`, verify the "
+            "existing commits against the plan, then finish or fix them. Report that sha "
+            "as existing_commit_sha. If the checkout fails for any reason, emit "
+            "build_status FAILED immediately.\n"
+        )
+    else:
+        branch_step = (
+            f"1. Create branch: git fetch origin && git checkout -b {branch} origin/main\n"
+            "   If branch creation fails for any reason, emit build_status FAILED "
+            "immediately and do NOT commit on the current branch.\n"
+        )
     return (
         f"You are fixing GitHub issue #{issue.number}.\n\n"
         + _untrusted_block(issue, include_body=True)
         + _investigation_context(inv)
         + "## Instructions\n"
-        f"1. Create branch: git fetch origin && git checkout -b {branch} origin/main\n"
-        "   If branch creation fails for any reason, emit build_status FAILED "
-        "immediately and do NOT commit on the current branch.\n"
+        + branch_step
         # Issue #590: git answers a checkout on a dirty tree with "commit your
         # changes or stash them", and agents have taken the hint — a bare
         # `git stash` the controller never created, tracks, or restores. When the
         # run then dies, the user's uncommitted work is stranded in stash@{0}
         # while `git status` reads clean. The controller already refuses to start
         # on a dirty checkout; this closes the same door from the agent's side.
-        "   Never run `git stash` (or otherwise shelve someone else's "
+        + "   Never run `git stash` (or otherwise shelve someone else's "
         "uncommitted changes) to work around a failed checkout: that work is not "
         "yours, nothing here tracks the stash, and an interrupted run strands it "
         "invisibly. Fail instead.\n"
@@ -1881,11 +1899,21 @@ def _run_stage_loop(
                 else:
                     # Rendered after the gate (issue #740): the merge prompt
                     # carries the gate's verdict on this head.
+                    # Issue #995: a retry of build after a killed attempt must
+                    # continue from the branch that attempt already pushed.
+                    existing_sha = (
+                        _remote_branch_sha(
+                            root or Path.cwd(), f"feature/issue-{issue.number}"
+                        )
+                        if stage == "build" and attempt > 1
+                        else None
+                    )
                     prompt = _render_core_prompt(
                         stage, issue, inv, opts, pr_number,
                         review_packet=review_packet_block, cr_terms=cr_terms,
                         ci_status=gate.status if gate is not None else None,
                         ci_configured=gate.ci_configured if gate is not None else False,
+                        existing_branch_sha=existing_sha,
                     )
                     ok, result, failure, kind = _dispatch_fix_stage(
                         stage, story, prompt, model, dispatch, tpath, opts
@@ -2060,10 +2088,13 @@ def _render_core_prompt(
     cr_terms: ChangeRequestTerms = GITHUB_CR_TERMS,
     ci_status: str | None = None,
     ci_configured: bool = False,
+    existing_branch_sha: str | None = None,
 ) -> str:
     """Render the fix prompt for one core pipeline stage."""
     if stage == "build":
-        return render_build_prompt(issue, inv, opts, cr_terms=cr_terms)
+        return render_build_prompt(
+            issue, inv, opts, cr_terms=cr_terms, existing_branch_sha=existing_branch_sha
+        )
     if stage == "coverage":
         return render_coverage_prompt(issue, opts, cr_terms=cr_terms)
     if stage == "review":
@@ -2073,6 +2104,24 @@ def _render_core_prompt(
     return render_merge_prompt(
         issue, pr_number, cr_terms=cr_terms, ci_status=ci_status, ci_configured=ci_configured
     )
+
+
+def _remote_branch_sha(root: Path, branch: str) -> str | None:
+    """Head sha of ``branch`` on ``origin``, or ``None`` when absent/unreadable.
+
+    Issue #995: a retried build must know a killed earlier attempt already pushed
+    its branch. Only positive evidence counts, so any git failure yields ``None``.
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "ls-remote", "--heads", "origin", f"refs/heads/{branch}"],
+            cwd=root, capture_output=True, text=True, timeout=30, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None
+    return proc.stdout.split()[0]
 
 
 def _commits_ahead_of_origin(root: Path, branch: str = "main") -> list[str]:
