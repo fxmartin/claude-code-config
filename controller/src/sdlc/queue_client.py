@@ -766,16 +766,47 @@ class QueueClient:
 # ---------------------------------------------------------------------------
 
 
+def _installed_worker_identity() -> tuple[str | None, str | None]:
+    """The installed worker agent's name and dashboard URL, or ``(None, None)``.
+
+    Never read under ``SDLC_IN_TEST`` / ``SDLC_FLEET_DISABLED``, as with the
+    agent's token: a dispatched agent must not pass for the worker (35.5-004).
+    """
+    if _flag(os.environ, _IN_TEST_ENV) or _flag(os.environ, FLEET_DISABLED_ENV):
+        return None, None
+    # doctor imports this module, so the agent reader is imported at call time.
+    from sdlc.doctor import installed_worker_identity
+
+    return installed_worker_identity()
+
+
 def fleet_worker_name() -> str:
-    """Who this process pushes runs as: ``SDLC_WORKER``, else the short hostname."""
-    return os.environ.get(WORKER_ENV, "").strip() or socket.gethostname().split(".")[0]
+    """Who this process pushes runs as.
+
+    ``SDLC_WORKER``, else the installed worker agent's ``--worker`` — a build
+    started by hand belongs to the worker that machine runs, whose name need not
+    be the hostname — else the short hostname.
+    """
+    return (
+        os.environ.get(WORKER_ENV, "").strip()
+        or _installed_worker_identity()[0]
+        or socket.gethostname().split(".")[0]
+    )
 
 
-def _advertised_dashboard_url() -> str | None:
-    """``SDLC_DASHBOARD_URL`` as an origin; unset or malformed advertises nothing."""
+def _advertised_dashboard_url(worker: str) -> str | None:
+    """The dashboard origin a run of ``worker`` advertises, or None.
+
+    ``SDLC_DASHBOARD_URL`` when set (malformed advertises nothing); otherwise the
+    installed agent's ``--dashboard-url``, but only for a run under that agent's
+    own name — another worker's run must not point at this machine's dashboard.
+    """
     try:
-        return normalize_dashboard_url(os.environ[DASHBOARD_URL_ENV])
-    except (KeyError, ValueError):
+        if DASHBOARD_URL_ENV in os.environ:
+            return normalize_dashboard_url(os.environ[DASHBOARD_URL_ENV])
+        name, url = _installed_worker_identity()
+        return normalize_dashboard_url(url) if url and name == worker else None
+    except ValueError:
         return None
 
 
@@ -815,11 +846,12 @@ def push_fleet_run(record: RunRecord) -> None:
         client = QueueClient(
             url, token=resolve_queue_token(), timeout=PUSH_TIMEOUT_SECONDS
         )
+        worker = record.worker or fleet_worker_name()
         client.put_fleet_run(
             dataclasses.replace(
                 record,
-                worker=record.worker or fleet_worker_name(),
-                dashboard_url=record.dashboard_url or _advertised_dashboard_url(),
+                worker=worker,
+                dashboard_url=record.dashboard_url or _advertised_dashboard_url(worker),
                 origin=record.origin or _repo_origin(record.repo),
             )
         )

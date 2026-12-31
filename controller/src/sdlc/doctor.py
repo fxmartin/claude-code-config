@@ -70,6 +70,7 @@ __all__ = [
     "check_worker_dashboard",
     "check_worker_keychain",
     "default_worker_unit",
+    "installed_worker_identity",
     "read_worker_unit",
     "run_doctor",
     "worst_status",
@@ -1334,6 +1335,33 @@ def _agent_host(plist_data: dict) -> str | None:
         if flag == "--host":
             return value
     return None
+
+
+def installed_worker_identity(
+    *, agent_path: Path | None = None, unit_path: Path | None = None
+) -> tuple[str | None, str | None]:
+    """The installed worker agent's ``--worker`` name and ``--dashboard-url``.
+
+    A build started by hand has no ``SDLC_WORKER``; named for the hostname it
+    lands in the fleet view under a worker that never registered (``m3-max``
+    beside the agent's ``m3max``) and advertises no dashboard. Best-effort like
+    :func:`_installed_worker_agent`: no agent, or one that cannot be read, is
+    ``(None, None)``.
+    """
+    plist = agent_path or default_worker_plist()
+    unit = unit_path or default_worker_unit()
+    try:
+        if plist.exists():
+            data = plistlib.loads(plist.read_bytes())
+            args = [str(a) for a in data.get("ProgramArguments") or []]
+        elif unit.exists():
+            args = _unit_exec_start(unit)
+        else:
+            return None, None
+    except Exception:  # noqa: BLE001 - see check_fleet_worker_installed
+        return None, None
+    flags = dict(itertools.pairwise(args))
+    return flags.get("--worker"), flags.get("--dashboard-url")
 
 
 def check_fleet_worker_installed(
