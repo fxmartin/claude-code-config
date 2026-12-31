@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.140.1] - 2026-12-31
+
+### Fixed
+
+- fix(fleet): name a hand-started run for the installed worker (#1000)
+
+
 ## [v2.140.0] - 2026-12-12
 
 ### Added
