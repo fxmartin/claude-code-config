@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.140.6] - 2026-12-31
+
+### Fixed
+
+- fix(fix): retry a killed build from its pushed branch (#995) (#1005)
+
+
 ## [v2.140.5] - 2026-12-31
 
 ### Fixed
