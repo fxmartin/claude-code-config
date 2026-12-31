@@ -1647,15 +1647,14 @@ class GitLabAdapter(IssueHostAdapter):
     def cr_status(self, ref: "str | ChangeRequest") -> str:
         out = self._run("mr", "view", _cr_ref_of(ref), "--output", "json").stdout
         row = _parse_json_object(out)
-        # `pipeline` can be null while `head_pipeline` is populated.
-        pipeline = row.get("pipeline") or row.get("head_pipeline")
+        pipeline = _gitlab_head_pipeline(row)
         raw = pipeline.get("status") if isinstance(pipeline, dict) else None
         return _gitlab_pipeline_status(raw)
 
     def cr_head_pipeline_sha(self, ref: "str | ChangeRequest") -> str | None:
         out = self._run("mr", "view", _cr_ref_of(ref), "--output", "json").stdout
         row = _parse_json_object(out)
-        pipeline = row.get("pipeline") or row.get("head_pipeline")
+        pipeline = _gitlab_head_pipeline(row)
         sha = pipeline.get("sha") if isinstance(pipeline, dict) else None
         return str(sha) if sha else None
 
@@ -1666,7 +1665,7 @@ class GitLabAdapter(IssueHostAdapter):
         # The named per-check states are the head pipeline's jobs; an MR with no
         # pipeline has no checks to name. `:id` is glab's current-project
         # placeholder, so no explicit project path is needed.
-        pipeline = row.get("pipeline")
+        pipeline = _gitlab_head_pipeline(row)
         pipeline_id = pipeline.get("id") if isinstance(pipeline, dict) else None
         checks: list[tuple[str, str]] = []
         if pipeline_id is not None:
@@ -1719,21 +1718,33 @@ class GitLabAdapter(IssueHostAdapter):
 
     def cr_merge(self, ref: "str | ChangeRequest") -> ChangeRequest:
         ref = _cr_ref_of(ref)
-        self._run("mr", "merge", ref, "--yes")
+        # glab >= 1.114 defaults to --auto-merge while a pipeline runs, which
+        # exits 0 having only armed the merge; ask for an immediate merge.
+        self._run("mr", "merge", ref, "--yes", "--auto-merge=false")
         return ChangeRequest(
             host=self.host, ref=ref, state="merged", merge_sha=self._landing_sha(ref)
         )
 
     def merge_command(self, ref: "str | ChangeRequest") -> str:
-        return f"glab mr merge {_cr_ref_of(ref)} --yes"
+        return f"glab mr merge {_cr_ref_of(ref)} --yes --auto-merge=false"
 
     def _landing_sha(self, ref: str) -> str | None:
-        """The sha a just-merged MR landed at, or None — never fails the merge."""
+        """The sha a just-merged MR landed at, or None when it cannot be read.
+
+        An unreadable view never fails the merge (the controller's landing check
+        verifies it), but a readable MR that is not merged is a merge that did
+        not happen and raises.
+        """
         try:
             out = self._run("mr", "view", ref, "--output", "json").stdout
         except IssueHostError:
             return None
         row = _parse_json_object(out)
+        state = _norm_state(row.get("state")) if row.get("state") else None
+        if state is not None and state != "merged":
+            raise IssueHostError(
+                f"glab mr merge {ref} exited 0 but the MR is still open on gitlab"
+            )
         sha = row.get("merge_commit_sha") or row.get("squash_commit_sha")
         return sha if isinstance(sha, str) and sha.strip() else None
 
@@ -1745,6 +1756,15 @@ class GitLabAdapter(IssueHostAdapter):
 
 
 # --- shared parsing helpers --------------------------------------------------
+
+
+def _gitlab_head_pipeline(row: dict) -> object:
+    """The MR's current head pipeline.
+
+    `head_pipeline` tracks the MR's head; the deprecated `pipeline` field can
+    still point at the previous head's finished pipeline (#992).
+    """
+    return row.get("head_pipeline") or row.get("pipeline")
 
 
 def _parse_json_array(stdout: str | None) -> list[dict]:

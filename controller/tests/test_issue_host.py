@@ -1412,3 +1412,47 @@ def test_gitlab_issue_view_notes_failure_degrades_to_no_comments() -> None:
     issue = ih.GitLabAdapter(runner=runner).issue_view("8")
     assert issue.body == "d"
     assert issue.comments == ()
+
+
+# --- #992: stale `pipeline` field and auto-merge-only merges ----------------
+
+
+def _stale_pipeline_view() -> str:
+    return json.dumps({
+        "pipeline": {"id": 4687, "status": "success", "sha": "65fbf30"},
+        "head_pipeline": {"id": 4696, "status": "pending", "sha": "dc9d974"},
+    })
+
+
+def test_gitlab_prefers_head_pipeline_over_stale_pipeline_field() -> None:
+    runner = FakeRunner({"mr view": (0, _stale_pipeline_view(), "")})
+    adapter = ih.GitLabAdapter(runner=runner)
+    assert adapter.cr_head_pipeline_sha("5") == "dc9d974"
+    assert adapter.cr_status("5") == ih.CR_PENDING
+
+
+def test_gitlab_cr_checks_reads_jobs_of_head_pipeline() -> None:
+    runner = FakeRunner({"mr view": (0, _stale_pipeline_view(), ""), "pipelines/": (0, "[]", "")})
+    ih.GitLabAdapter(runner=runner).cr_checks("5")
+    assert "projects/:id/pipelines/4696/jobs?per_page=100" in runner.calls[-1]
+
+
+def test_gitlab_falls_back_to_pipeline_when_head_pipeline_absent() -> None:
+    view = json.dumps({"pipeline": {"id": 1, "status": "success", "sha": "abc"}})
+    adapter = ih.GitLabAdapter(runner=FakeRunner({"mr view": (0, view, "")}))
+    assert adapter.cr_head_pipeline_sha("5") == "abc"
+
+
+def test_gitlab_cr_merge_disables_auto_merge() -> None:
+    runner = FakeRunner({"mr view": (0, json.dumps({"state": "merged"}), "")})
+    adapter = ih.GitLabAdapter(runner=runner)
+    adapter.cr_merge("5")
+    assert "--auto-merge=false" in runner.calls[0]
+    assert "--auto-merge=false" in adapter.merge_command("5")
+
+
+def test_gitlab_cr_merge_raises_when_mr_is_still_open() -> None:
+    view = json.dumps({"state": "opened", "merge_commit_sha": None})
+    runner = FakeRunner({"mr view": (0, view, ""), "mr merge": (0, "", "")})
+    with pytest.raises(ih.IssueHostError, match="still open"):
+        ih.GitLabAdapter(runner=runner).cr_merge("5")
