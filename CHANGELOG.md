@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.140.2] - 2026-12-31
+
+### Fixed
+
+- fix(project-init): add required --target to the mirror command (#1002)
+
+
 ## [v2.140.1] - 2026-12-31
 
 ### Fixed
