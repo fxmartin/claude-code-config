@@ -353,3 +353,9 @@ In addition to the standard summary:
 - Warn: mirrors run with `keep_divergent_refs`, so a GitHub-side merge silently strands GitLab.
 - Warn: CI is offline — run `local-ci-cd cache warm` / `cache warm-deps` on home-lab before the first pipeline.
 - Files created also include `.sdlc-forge.yaml` and `.gitlab-ci.yml`.
+
+## Python projects on GitLab
+
+The `ruff` job in `templates/gitlab-ci.yml` runs `uv sync --extra dev` and then
+`uv run --no-sync ruff check .`, so a generated `pyproject.toml` must list both
+`ruff` and `pytest` in its `dev` extra (`[project.optional-dependencies]`).

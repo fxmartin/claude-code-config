@@ -409,3 +409,14 @@ CURL_STUB
     [ "${status}" -ne 0 ]
     [[ "${output}" == *"need uv or a python3 with PyYAML"* ]]
 }
+
+@test "template ruff job runs on an image with sh (uv), not the shell-less ruff image (#1003)" {
+    ! grep -q 'ghcr.io/astral-sh/ruff' "${TEMPLATE}"
+    run python3 -c "
+import yaml,sys
+j=yaml.safe_load(open(sys.argv[1]))['ruff']
+assert j['image']=='ghcr.io/astral-sh/uv:python3.12-bookworm-slim', j['image']
+assert j['script']==['uv sync --extra dev','uv run --no-sync ruff check .'], j['script']
+" "${TEMPLATE}"
+    [ "$status" -eq 0 ]
+}
