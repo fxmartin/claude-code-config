@@ -348,7 +348,8 @@ In addition to the standard summary:
 - Mirror: when the `local-ci-cd` CLI and `LOCAL_CI_CD_MIRROR_GITHUB_TOKEN` are available
   on this machine, run the command below; otherwise print it for the operator to run
   on the appliance — never skip silently:
-  `local-ci-cd mirror add root/<project-name> --username x-access-token --token-env LOCAL_CI_CD_MIRROR_GITHUB_TOKEN`
+  `local-ci-cd mirror add root/<project-name> --target https://github.com/<owner>/<project-name>.git --username x-access-token --token-env LOCAL_CI_CD_MIRROR_GITHUB_TOKEN --keep-divergent-refs`
+  (`--target` is the `github` remote's URL, without credentials)
 - Warn: mirrors run with `keep_divergent_refs`, so a GitHub-side merge silently strands GitLab.
 - Warn: CI is offline — run `local-ci-cd cache warm` / `cache warm-deps` on home-lab before the first pipeline.
 - Files created also include `.sdlc-forge.yaml` and `.gitlab-ci.yml`.
