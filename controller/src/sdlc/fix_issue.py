@@ -185,6 +185,8 @@ class FixOptions:
     skip_coverage: bool = False
     coverage_threshold: int = 90
     skip_preflight: bool = False
+    # Issue #968: ceiling (seconds) for the preflight gate, as `sdlc build`.
+    preflight_timeout: int = 1800
     # Issue #590's `--allow-dirty`, kept so existing scripts and frozen queue
     # argv still parse. A no-op since Story 35.5-011: a fix works in its own
     # worktree, so a dirty checkout is no longer a reason to refuse.
@@ -240,6 +242,8 @@ class FixBatchOptions:
     skip_coverage: bool = False
     coverage_threshold: int = 90
     skip_preflight: bool = False
+    # Issue #968: ceiling (seconds) for the preflight gate, as `sdlc build`.
+    preflight_timeout: int = 1800
     # Mirrors :class:`FixOptions` — accepted, no effect (Story 35.5-011).
     allow_dirty: bool = False
     # Issue #654: mirrors :class:`FixOptions` — the batch shares one role->harness
@@ -1637,6 +1641,7 @@ def _fix_config(opts: FixOptions) -> dict:
         "skip_coverage": opts.skip_coverage,
         "coverage_threshold": opts.coverage_threshold,
         "skip_preflight": opts.skip_preflight,
+        "preflight_timeout": opts.preflight_timeout,
         "e2e_gate": opts.e2e_gate,
         "model_overrides": dict(opts.model_overrides or {}),
         "harness_map": dict(opts.harness_map or {}),
@@ -1660,6 +1665,7 @@ def _options_from_fix_config(config: dict, issue_number: int) -> FixOptions:
         skip_coverage=bool(config.get("skip_coverage", False)),
         coverage_threshold=int(config.get("coverage_threshold", 90)),
         skip_preflight=bool(config.get("skip_preflight", False)),
+        preflight_timeout=int(config.get("preflight_timeout", 1800)),
         e2e_gate=str(config.get("e2e_gate", "off")),
         model_overrides=dict(overrides) if isinstance(overrides, dict) else {},
         host=str(host) if host else None,
@@ -2437,7 +2443,9 @@ def run_fix(
     if not opts.skip_preflight:
         failures: list[str] = []
         check_preflight = preflight or (
-            lambda: default_preflight(on_failure=failures.append)
+            lambda: default_preflight(
+                timeout=opts.preflight_timeout, on_failure=failures.append
+            )
         )
         if run_preflight_phase(
             ledger, run_id, check_preflight, failures,
@@ -2790,7 +2798,9 @@ def resume_fix(
     if plan is None:  # refused above unless the run's preflight gate never passed
         failures: list[str] = []
         check_preflight = preflight or (
-            lambda: default_preflight(on_failure=failures.append)
+            lambda: default_preflight(
+                timeout=opts.preflight_timeout, on_failure=failures.append
+            )
         )
         if run_preflight_phase(
             ledger, run_id, check_preflight, failures,
@@ -3177,6 +3187,7 @@ def _issue_options(batch: FixBatchOptions, number: int) -> FixOptions:
         skip_coverage=batch.skip_coverage,
         coverage_threshold=batch.coverage_threshold,
         skip_preflight=batch.skip_preflight,
+        preflight_timeout=batch.preflight_timeout,
         # Issue #654: same inheritance — the batch already refused (or was
         # explicitly bypassed) once for the shared role->harness map.
         allow_undenied=True,
@@ -3492,7 +3503,9 @@ def run_fix_batch(
     if not batch.skip_preflight:
         failures: list[str] = []
         check_preflight = preflight or (
-            lambda: default_preflight(on_failure=failures.append)
+            lambda: default_preflight(
+                timeout=batch.preflight_timeout, on_failure=failures.append
+            )
         )
         if run_preflight_phase(
             ledger, run_id, check_preflight, failures,
@@ -3881,6 +3894,14 @@ def parse_fix_args(args: Iterable[str]) -> FixOptions | FixBatchOptions:
             kwargs["e2e_gate"] = mode
         elif arg.startswith("--coverage-threshold="):
             kwargs["coverage_threshold"] = int(arg.split("=", 1)[1])
+        elif arg.startswith("--preflight-timeout="):
+            try:
+                timeout = int(arg.split("=", 1)[1])
+            except ValueError:
+                raise FixConfigError(f"--preflight-timeout must be an integer: {arg}") from None
+            if timeout < 1:
+                raise FixConfigError(f"--preflight-timeout must be >= 1: {arg}")
+            kwargs["preflight_timeout"] = timeout
         elif arg.startswith("--limit="):
             limit = int(arg.split("=", 1)[1])
         elif arg.startswith("--concurrency="):
@@ -3954,7 +3975,7 @@ def parse_fix_args(args: Iterable[str]) -> FixOptions | FixBatchOptions:
         raise FixConfigError(
             "missing issue number — usage: `sdlc fix <issue-number> | all | next "
             "[--limit=N] [--sequential] [--concurrency=N] [--skip-coverage] "
-            "[--coverage-threshold=N] [--skip-preflight] [--allow-dirty] "
+            "[--coverage-threshold=N] [--skip-preflight] [--preflight-timeout=SEC] [--allow-dirty] "
             "[--allow-undenied]`."
         )
     # Batch-only flags on a single issue are a usage error, not a silent no-op.
