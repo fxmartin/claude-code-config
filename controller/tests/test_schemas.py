@@ -191,6 +191,32 @@ def test_build_optional_fields_accepted() -> None:
     assert validate_response("build", data) == data
 
 
+def test_build_failed_with_empty_commit_sha_validates() -> None:
+    """Issue #995: an honest FAILED build has no commit; that is not a contract violation."""
+    data = {
+        "branch_name": "feature/issue-1",
+        "build_status": "FAILED",
+        "commit_sha": "",
+        "existing_commit_sha": "abc123",
+        "failure_reason": "branch already exists",
+    }
+    assert validate_response("build", data) == data
+
+
+def test_build_failed_without_commit_sha_key_still_required() -> None:
+    """The key stays required; only the non-empty rule is relaxed for FAILED."""
+    with pytest.raises(SchemaValidationError):
+        validate_response("build", {"branch_name": "b", "build_status": "FAILED"})
+
+
+def test_build_success_with_empty_commit_sha_rejected() -> None:
+    """Issue #995: the non-empty rule still applies to a successful build."""
+    with pytest.raises(SchemaValidationError, match="commit_sha"):
+        validate_response(
+            "build", {"branch_name": "b", "build_status": "SUCCESS", "commit_sha": ""}
+        )
+
+
 def test_investigation_complexity_enum_is_low_medium_high() -> None:
     """The complexity vocabulary is LOW|MEDIUM|HIGH (Story 27.1-001)."""
     schema = load_schema("investigation")

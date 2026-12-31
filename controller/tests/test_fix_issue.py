@@ -5410,6 +5410,55 @@ def test_fix_non_review_bugfix_is_pushed_too(tmp_path, monkeypatch) -> None:
     assert pushes
 
 
+# --- Issue #995: retry after a killed build reuses the pushed branch -----------
+
+
+def test_build_prompt_default_creates_branch() -> None:
+    from sdlc.fix_issue import render_build_prompt
+
+    issue = FixIssue(995, "t", "b", "open", (), ())
+    prompt = render_build_prompt(issue, {}, FixOptions(issue=995))
+    assert "git checkout -b feature/issue-995 origin/main" in prompt
+    assert "already exists on origin" not in prompt
+
+
+def test_build_prompt_with_existing_branch_continues_from_it() -> None:
+    from sdlc.fix_issue import render_build_prompt
+
+    issue = FixIssue(995, "t", "b", "open", (), ())
+    prompt = render_build_prompt(
+        issue, {}, FixOptions(issue=995), existing_branch_sha="abc1234"
+    )
+    assert "git checkout -b feature/issue-995" not in prompt
+    assert "feature/issue-995 already exists on origin at abc1234" in prompt
+    assert "origin/feature/issue-995" in prompt
+    assert "git stash" in prompt  # #590 guard kept
+
+
+def test_remote_branch_sha_parses_and_degrades(tmp_path, monkeypatch) -> None:
+    import subprocess
+
+    from sdlc import fix_issue
+
+    def fake_run(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 0, "deadbeef\trefs/heads/feature/x\n", "")
+
+    monkeypatch.setattr(fix_issue.subprocess, "run", fake_run)
+    assert fix_issue._remote_branch_sha(tmp_path, "feature/x") == "deadbeef"
+
+    def empty(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(fix_issue.subprocess, "run", empty)
+    assert fix_issue._remote_branch_sha(tmp_path, "feature/x") is None
+
+    def boom(cmd, **kw):
+        raise OSError("no git")
+
+    monkeypatch.setattr(fix_issue.subprocess, "run", boom)
+    assert fix_issue._remote_branch_sha(tmp_path, "feature/x") is None
+
+
 # --- Issue #968: --preflight-timeout on `sdlc fix` -------------------------
 
 
