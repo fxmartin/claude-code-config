@@ -838,6 +838,7 @@ Flags:
   --skip-coverage           build agent opens the PR directly (no coverage gate)
   --coverage-threshold=N    required new-code coverage % (default 90)
   --skip-preflight          skip the preflight quality gate
+  --preflight-timeout=SEC   abort the preflight gate after SEC seconds (default 1800)
   --allow-dirty             no effect: a fix runs in its own worktree and never
                             touches the checkout (kept for compatibility)
   --allow-undenied          start even with a host-auth role (merge/review) routed
@@ -1164,7 +1165,7 @@ def resume(
             "PRE_FLIGHT_TIMEOUT or PRE_FLIGHT_RED line above for which. "
             "The run is marked FAILED and nothing was dispatched: fix the suite and "
             "resume again, or start a fresh run, which is where --skip-preflight "
-            "(and, for `sdlc build`, --preflight-timeout) apply.",
+            "and --preflight-timeout apply.",
             err=True,
         )
         raise typer.Exit(code=1)

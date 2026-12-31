@@ -5408,3 +5408,57 @@ def test_fix_non_review_bugfix_is_pushed_too(tmp_path, monkeypatch) -> None:
     result = _run_gated_fix(tmp_path, dispatch)
     assert result.status == "DONE"
     assert pushes
+
+
+# --- Issue #968: --preflight-timeout on `sdlc fix` -------------------------
+
+
+def test_parse_fix_args_preflight_timeout_single() -> None:
+    assert parse_fix_args(["7"]).preflight_timeout == 1800
+    assert parse_fix_args(["7", "--preflight-timeout=3600"]).preflight_timeout == 3600
+
+
+def test_parse_fix_args_preflight_timeout_batch() -> None:
+    opts = parse_fix_args(["all", "--preflight-timeout=900"])
+    assert opts.preflight_timeout == 900
+
+
+@pytest.mark.parametrize("bad", ["0", "-5"])
+def test_parse_fix_args_preflight_timeout_rejects_non_positive(bad) -> None:
+    with pytest.raises(FixConfigError):
+        parse_fix_args(["7", f"--preflight-timeout={bad}"])
+
+
+def test_parse_fix_args_preflight_timeout_rejects_non_numeric() -> None:
+    with pytest.raises(FixConfigError):
+        parse_fix_args(["7", "--preflight-timeout=abc"])
+
+
+def test_fix_config_round_trips_preflight_timeout() -> None:
+    opts = FixOptions(issue=3, preflight_timeout=4200)
+    rebuilt = fix_mod._options_from_fix_config(fix_mod._fix_config(opts), 3)
+    assert rebuilt.preflight_timeout == 4200
+    assert fix_mod._options_from_fix_config({}, 3).preflight_timeout == 1800
+
+
+def test_issue_options_inherit_batch_preflight_timeout() -> None:
+    batch = fix_mod.FixBatchOptions(target="all", preflight_timeout=777)
+    assert fix_mod._issue_options(batch, 5).preflight_timeout == 777
+
+
+def test_run_fix_passes_preflight_timeout_to_default_preflight(tmp_path, monkeypatch) -> None:
+    seen: list[int] = []
+
+    def _fake(*, timeout=1800, on_failure=None):
+        seen.append(timeout)
+        return True
+
+    monkeypatch.setattr(fix_mod, "default_preflight", _fake)
+    run_fix(
+        FixOptions(issue=1, preflight_timeout=3600),
+        ledger=_ledger(tmp_path),
+        dispatcher=RecordingDispatcher(),
+        runner=FakeGh(_issue_json()),
+        root=tmp_path,
+    )
+    assert seen == [3600]
