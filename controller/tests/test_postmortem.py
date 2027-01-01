@@ -359,3 +359,15 @@ def test_cli_postmortem_unknown_run(db: Path, tmp_path: Path) -> None:
     )
     assert result.exit_code == 2
     assert "no such run" in result.output
+
+
+def test_single_stall_is_not_chronic() -> None:
+    """One stall is below the recurrence threshold, so it yields no learning."""
+    from sdlc.postmortem import RunSnapshot
+
+    snap = RunSnapshot(
+        run_id=RUN, scope="s", status="DONE", story_ids=["1.1-001"], stages=[],
+        events=[], stalls=[{"story_id": "1.1-001", "stage": "build",
+                            "source": "rate_limit", "waited_s": 30, "ts": "t"}],
+    )
+    assert extract_learnings(snap, []) == []
