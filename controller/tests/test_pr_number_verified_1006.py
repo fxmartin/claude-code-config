@@ -96,3 +96,27 @@ def test_change_request_find_never_raises(ledger_run, monkeypatch) -> None:
 
     monkeypatch.setattr(build_issue, "_cr_adapter", boom)
     assert build_issue.change_request_find(ledger, "issue-995", "feature/issue-995") is None
+
+
+def test_nothing_reported_and_no_branch_cr_returns_none(ledger_run, monkeypatch) -> None:
+    ledger, run_id = ledger_run
+    monkeypatch.setattr(build_issue, "change_request_find", lambda *a, **k: None)
+    assert _adopt_pr(ledger, run_id, "issue-995", _result(), None) is None
+
+
+def test_change_request_find_none_without_adapter(ledger_run, monkeypatch) -> None:
+    ledger, _ = ledger_run
+    monkeypatch.setattr(build_issue, "_cr_adapter", lambda *a, **k: None)
+    assert build_issue.change_request_find(ledger, "issue-995", "feature/issue-995") is None
+
+
+def test_change_request_find_delegates_to_adapter(ledger_run, monkeypatch) -> None:
+    ledger, _ = ledger_run
+
+    class _Adapter:
+        def cr_find(self, branch):
+            return _cr(7, branch)
+
+    monkeypatch.setattr(build_issue, "_cr_adapter", lambda *a, **k: _Adapter())
+    got = build_issue.change_request_find(ledger, "issue-995", "feature/issue-995")
+    assert got is not None and got.ref == "7"
