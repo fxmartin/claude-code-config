@@ -44,6 +44,7 @@ PLANNED_SUBCOMMANDS: dict[str, str] = {
     "usage-reconcile": "Backfill per-stage usage from the session logs and score agreement.",
     "model-backfill": "Backfill per-stage model attribution from the session logs.",
     "predict-quality": "Score recorded story predictions against their reconciled actuals.",
+    "postmortem": "Mine a completed run's ledger + git history for candidate learnings (spike).",
     "clean": "Garbage-collect build leftovers (orphan worktrees, merged branches, stale logs).",
     "sync-check": "Verify the Codex mirror's shared-skills submodule is in sync.",
     "generate-skills": "Generate Claude + Codex skill files from the neutral sources.",
@@ -2459,6 +2460,80 @@ def predict_quality(
         )
     if report.versions:
         typer.echo(f"predictor version(s) in sample: {', '.join(report.versions)}")
+    raise typer.Exit(code=0)
+
+
+@app.command(name="postmortem", help=PLANNED_SUBCOMMANDS["postmortem"])
+def postmortem(
+    run: str = typer.Argument(..., help="Id of a completed run to mine."),
+    db: Path | None = typer.Option(
+        None, "--db", help="Ledger DB path (default: ./.sdlc-state.db)."
+    ),
+    repo: Path | None = typer.Option(
+        None, "--repo", help="Git checkout holding the run's branches (default: the ledger's directory)."
+    ),
+    store: Path | None = typer.Option(
+        None,
+        "--store",
+        help="Learnings store dir (default: $SDLC_LEARNINGS_DIR, else $XDG_STATE_HOME/sdlc/learnings).",
+    ),
+    no_store: bool = typer.Option(
+        False, "--no-store", help="Print the candidates without writing the store."
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit the full report as JSON."),
+) -> None:
+    """Extract confidence-scored candidate learnings from one run (Story 16.1-001, spike).
+
+    Read-only: the ledger is opened ``mode=ro`` and never migrated, git is only
+    queried, and a run that has not completed is refused (exit 2). Each candidate
+    is printed with the evidence it came from; the full report is written to
+    ``<store>/<repo>/<run>.json``, outside any working tree.
+    """
+    from sdlc.ledger_view import default_db_path
+    from sdlc.postmortem import (
+        PostmortemError,
+        default_store_dir,
+        run_postmortem,
+        write_report,
+    )
+
+    db_path = db or default_db_path()
+    try:
+        report = run_postmortem(db_path, run, repo=repo)
+    except PostmortemError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+
+    if not no_store:
+        report["stored_at"] = str(write_report(report, store or default_store_dir()))
+
+    if as_json:
+        typer.echo(json.dumps(report, default=str))
+        raise typer.Exit(code=0)
+
+    inputs = report["inputs"]
+    typer.echo(
+        f"postmortem {report['run_id']} ({report['scope']}, {report['run_status']}): "
+        f"{inputs['stories']} stories, {inputs['failed_stages']} failed stage(s), "
+        f"{inputs['events']} events, {inputs['stalls']} stall(s), {inputs['commits']} "
+        f"commit(s) from {inputs['stories_with_git_history']} branch(es)"
+    )
+    learnings = report["learnings"]
+    if not learnings:
+        typer.echo("no recurring pattern found")
+    shown = 5
+    for ln in learnings:
+        typer.echo(
+            f"\n[{ln['confidence']:.2f}] {ln['id']}\n  {ln['description']}\n"
+            f"  frequency {ln['frequency']:.2f} × consistency {ln['consistency']:.2f}; "
+            f"stories: {', '.join(ln['stories']) or '-'}\n  evidence:"
+        )
+        for ev in ln["evidence"][:shown]:
+            typer.echo("    - " + ", ".join(f"{k}={v}" for k, v in ev.items() if v is not None))
+        if len(ln["evidence"]) > shown:
+            typer.echo(f"    … and {len(ln['evidence']) - shown} more (see the stored report)")
+    if "stored_at" in report:
+        typer.echo(f"\nstored: {report['stored_at']}")
     raise typer.Exit(code=0)
 
 

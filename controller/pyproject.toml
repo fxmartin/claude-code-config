@@ -99,6 +99,7 @@ module = [
     "sdlc.notify",
     "sdlc.parsers",
     "sdlc.portability",
+    "sdlc.postmortem",
     "sdlc.progress",
     "sdlc.queue_server",
     "sdlc.queue_worker",
