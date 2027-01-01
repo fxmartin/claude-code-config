@@ -55,8 +55,10 @@ mise tools, pacman hooks, `thermald` and `sshd` log notes), 2026-12-18
 after omarchy-voice and `whisper-cpp` were removed (plugins, software, user
 services), 2026-12-25 after the update to Omarchy 4.6.3 and kernel
 7.3.10-6 (versions, swap, kernel command line, journal cap, battery, disk,
-snapshots, user services, log notes) and 2026-12-28 after the update to
-kernel 7.3.11-1 (kernel, battery, disk, snapshots, voxtype unit, log notes).
+snapshots, user services, log notes), 2026-12-28 after the update to
+kernel 7.3.11-1 (kernel, battery, disk, snapshots, voxtype unit, log notes)
+and 2027-01-01 after a sleep-drain check (hibernation, s2idle drain, idle
+suspend rule, log notes).
 Refresh with `omarchy-debug --no-sudo --print`
 (`omarchy debug --no-sudo --print` works too since 4.6.0),
 `inxi -Fxxxz --no-sudo`, `hyprctl monitors`, `hyprctl devices`, `lsusb -t`,
@@ -110,11 +112,20 @@ Refresh with `omarchy-debug --no-sudo --print`
   migration of 2026-12-23: `omarchy-hibernate-swap.service` turns it on just
   before hibernating and off after resume, and a logind drop-in sets
   `SYSTEMD_BYPASS_HIBERNATION_MEMORY_CHECK=1`. `resume=` is still on the
-  kernel cmdline. Not yet exercised as of 2026-12-28; the one hibernation in
-  the logs (2026-12-22, kernel 7.3.8-4) used the old always-on swapfile and
-  resumed with `Hardware changed while hibernated`, `BT reprobe failed`, an
-  `intel-ipu7` firmware authentication failure and an unknown NMI.
-  Swappiness 1, cache-pressure 100. Suspend is s2idle. Before
+  kernel cmdline. First exercised on 2027-01-01 (kernel 7.3.11-1), when
+  `upower` hibernated the machine at 5 % battery: swapfile on, image
+  written, resume 15 minutes later on the charger, swapfile off again. The
+  resume logged `BT reprobe failed`, an `intel-ipu7` firmware authentication
+  failure and an unknown NMI, as the 2026-12-22 hibernation on the old
+  always-on swapfile had; Bluetooth worked afterwards, the camera was not
+  checked.
+  Swappiness 1, cache-pressure 100. Suspend is s2idle and costs 0.6 to
+  0.7 % of charge an hour (337 mW measured over 6.1 h on 2026-12-30 with
+  99.6 % of the time in S0i2.2), about 15 % a day, the same on kernels
+  7.3.8-4, 7.3.10-6 and 7.3.11-1. Per-suspend residency comes from
+  `/sys/devices/system/cpu/cpuidle/low_power_idle_system_residency_us`
+  sampled before and after (no root); a baseline log is in
+  `~/.local/state/sleep-probe/log.tsv`. Before
   4.6.0 this was 31 GiB zstd zram with swappiness 150 and cache-pressure 50;
   the zram drop-in is now `/usr/lib/systemd/zram-generator.conf.d/90-omarchy.conf`.
 
@@ -168,6 +179,11 @@ Refresh with `omarchy-debug --no-sudo --print`
   `autostart.lua`. Edit only the `~/.config` files; the `/usr/share/omarchy`
   tree is owned by the package.
 - Omarchy shell (bar, plugins, idle/lock): `~/.config/omarchy/shell.json`.
+  The shell has no suspend stage; `~/.config/hypr/hypridle.conf` adds one:
+  after 15 minutes idle it suspends on battery, and on mains it starts the
+  transient user unit `idle-suspend-wait`, which checks the charger every
+  minute and suspends once it is unplugged (input stops the unit). logind
+  ignores the lid switch.
   Hooks: `~/.config/omarchy/hooks/{battery-low,font-set,post-boot,post-update,pre-refresh-pacman,theme-set}.d`.
   Plugins: `~/.config/omarchy/plugins/` (`fxmartin.acm`, `fxmartin.stats`,
   `jankeesvw.time-machine`, `io.github.thisisgm.omapods`,
@@ -312,6 +328,16 @@ stopped cleanly at that reboot. On 7.3.10-6 every resume from s2idle logged
 `intel-ipu7 0000:00:05.0: Failed to get runtime PM` (6 of 6). The 2026-12-26
 burst of `cos-push`, `systemd-resolved` and Syncthing relay failures came
 from an unstable Wi-Fi link away from home, not from the machine.
+On 2027-01-01 the laptop stayed awake on battery from about 00:25 to 11:16
+and fell from 89 % to 5 %: it had gone idle on the charger at 20:42, the
+hypridle rule of the time checked for mains only once, at the timeout, and
+nothing re-checked when the charger was pulled. The `idle-suspend-wait`
+waiter was added that day; the idle-then-unplug path was not yet observed
+working when this was written. Restarting `hypridle` in a running session
+hands the `org.freedesktop.ScreenSaver` D-Bus name to the shell's
+`screensaver.py` until the next login. The embedded controller GPE
+(`gpe6E`) fires about 48,700 times an hour awake and 160 to 1,480 asleep;
+it does not keep the platform out of S0i2.2.
 
 **Needs root on this machine (ask first)**: `dmidecode`, `smartctl` /
 `nvme smart-log`, `snapper list`, `fwupdmgr refresh`, the Docker socket,
