@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.141.0] - 2027-01-01
+
+### Added
+
+- feat(continuous-learning): (spike) run post-mortem pattern (#16.1-001)
+
+
 ## [v2.140.7] - 2027-01-01
 
 ### Fixed

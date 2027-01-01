@@ -784,7 +784,7 @@ wheels = [
 
 [[package]]
 name = "sdlc-controller"
-version = "2.140.7"
+version = "2.141.0"
 source = { editable = "." }
 dependencies = [
     { name = "jsonschema" },
