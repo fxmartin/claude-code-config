@@ -49,6 +49,17 @@ Generates a complete definition from the freeform description.
 ```
 Generates a minimal file with TODO placeholders. Optionally pre-fills name/description.
 
+### Draft (from a promoted learning)
+```bash
+sdlc promote-learning <run> <learning-id>   # writes <store>/<repo>/drafts/<name>/SKILL.md
+/create-skill <store>/<repo>/drafts/<name>/SKILL.md   # the path promote-learning printed
+```
+`sdlc promote-learning` (Story 16.1-002) turns a post-mortem learning that clears the
+confidence gate into a draft in the learnings store, outside every working tree, so it
+is never installed. Passing the draft's path to `/create-skill` is the approval step: the
+generator fills its `TODO`s with you, then writes the skill through the normal
+approve/edit/cancel flow, and a merge request gates it like any other change.
+
 ## Install Location
 
 Each generator asks where to write the output:

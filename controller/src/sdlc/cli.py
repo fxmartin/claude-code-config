@@ -45,6 +45,7 @@ PLANNED_SUBCOMMANDS: dict[str, str] = {
     "model-backfill": "Backfill per-stage model attribution from the session logs.",
     "predict-quality": "Score recorded story predictions against their reconciled actuals.",
     "postmortem": "Mine a completed run's ledger + git history for candidate learnings (spike).",
+    "promote-learning": "Promote a high-confidence post-mortem learning to a reviewable draft.",
     "clean": "Garbage-collect build leftovers (orphan worktrees, merged branches, stale logs).",
     "sync-check": "Verify the Codex mirror's shared-skills submodule is in sync.",
     "generate-skills": "Generate Claude + Codex skill files from the neutral sources.",
@@ -2536,6 +2537,79 @@ def postmortem(
         typer.echo(f"\nstored: {report['stored_at']}")
     raise typer.Exit(code=0)
 
+
+@app.command(name="promote-learning", help=PLANNED_SUBCOMMANDS["promote-learning"])
+def promote_learning_cmd(
+    run: str = typer.Argument(..., help="Id of the run whose stored post-mortem holds the learning."),
+    learning_id: str = typer.Argument(..., help="Learning id, as `sdlc postmortem` printed it."),
+    kind: str = typer.Option("skill", "--kind", help="Draft kind: skill (a SKILL.md) or doc (a note)."),
+    name: str | None = typer.Option(
+        None, "--name", help="Draft name (default: derived from the learning id)."
+    ),
+    min_confidence: float | None = typer.Option(
+        None, "--min-confidence", help="Confidence gate (default: 0.5)."
+    ),
+    store: Path | None = typer.Option(
+        None,
+        "--store",
+        help="Learnings store dir (default: $SDLC_LEARNINGS_DIR, else $XDG_STATE_HOME/sdlc/learnings).",
+    ),
+    repo_name: str | None = typer.Option(
+        None, "--repo-name", help="Repo key in the store (default: the current directory's name)."
+    ),
+    force: bool = typer.Option(False, "--force", help="Overwrite an existing draft."),
+    as_json: bool = typer.Option(False, "--json", help="Emit the result as JSON."),
+) -> None:
+    """Write a draft skill or doc for one learning (Story 16.1-002).
+
+    A deliberate operator action: nothing calls it automatically. A learning
+    below the confidence gate is refused with the reason (exit 2). The draft is
+    written to ``<store>/<repo>/drafts/``, outside every working tree, so it is
+    never installed; approving it means handing it to ``/create-skill`` (or
+    moving it onto a branch) and opening a merge request.
+    """
+    from sdlc.postmortem import PostmortemError, default_store_dir
+    from sdlc.promote import (
+        PROMOTION_THRESHOLD,
+        PromotionRefusedError,
+        load_learning,
+        promote_learning,
+    )
+
+    store_dir = store or default_store_dir()
+    repo_key = repo_name or Path.cwd().name
+    threshold = PROMOTION_THRESHOLD if min_confidence is None else min_confidence
+    try:
+        _, learning = load_learning(store_dir, repo_key, run, learning_id)
+        path = promote_learning(
+            store_dir, repo_key, run, learning_id,
+            kind=kind, threshold=threshold, name=name, force=force,
+        )
+    except PromotionRefusedError as exc:
+        typer.echo(f"refused: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    except (PostmortemError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+
+    if as_json:
+        typer.echo(json.dumps({
+            "learning_id": learning_id,
+            "kind": kind,
+            "confidence": learning.get("confidence"),
+            "threshold": threshold,
+            "draft": str(path),
+        }))
+        raise typer.Exit(code=0)
+
+    typer.echo(f"draft {kind} for {learning_id} (confidence {float(learning.get('confidence') or 0):.2f}): {path}")
+    typer.echo("It is not installed. To approve it, review and edit the draft, then:")
+    if kind == "skill":
+        typer.echo(f"  /create-skill {path}")
+        typer.echo("and open a merge request for the generated skill, so review and CI gate it.")
+    else:
+        typer.echo("  move it into docs/ on a branch and open a merge request, so review and CI gate it.")
+    raise typer.Exit(code=0)
 
 # --- `sdlc routing` command group (Story 34.5-002) --------------------------
 routing_app = typer.Typer(

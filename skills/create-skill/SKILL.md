@@ -18,7 +18,13 @@ Detect the invocation mode from `$ARGUMENTS`:
 → Generate minimal skill directory with TODO placeholders
 → If text follows `--scaffold`, use it as the skill name/description
 
-**Direct mode** — `$ARGUMENTS` is provided (no `--scaffold`):
+**Draft mode** — `$ARGUMENTS` is the path of an existing `.md` file (a draft from `sdlc promote-learning`):
+→ Read the draft; its frontmatter, Lesson, Evidence and Provenance are the requirements
+→ Fill every `TODO` with FX before generating; keep the Evidence and Provenance sections
+→ Read `${CLAUDE_SKILL_DIR}/generation-rules.md` and continue with the normal flow below
+→ Never write back into the draft's directory: the draft is input, the skill goes to the install location
+
+**Direct mode** — `$ARGUMENTS` is provided (no `--scaffold`, not a draft path):
 → Read `${CLAUDE_SKILL_DIR}/generation-rules.md` for full generation instructions
 → Use ultrathink to generate a complete skill from the description
 
