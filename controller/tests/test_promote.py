@@ -246,3 +246,26 @@ def test_cli_unknown_learning_exits_2(store: Path) -> None:
 def test_cli_bad_kind_exits_2(store: Path) -> None:
     result = _cli(store, HIGH, "--kind", "agent")
     assert result.exit_code == 2
+
+
+# --- error paths / description budget ---------------------------------------
+
+
+def test_load_learning_unreadable_report_is_a_postmortem_error(store: Path) -> None:
+    (store / REPO / f"{RUN}.json").write_text("{not json", encoding="utf-8")
+    with pytest.raises(PostmortemError, match="unreadable post-mortem report"):
+        load_learning(store, REPO, RUN, HIGH)
+
+
+def test_long_description_is_truncated_within_the_budget(store: Path) -> None:
+    report = _report()
+    for learning in report["learnings"]:
+        learning["description"] = "word " * 200
+    (store / REPO / f"{RUN}.json").write_text(json.dumps(report), encoding="utf-8")
+    path = promote_learning(store, REPO, RUN, HIGH)
+    line = next(
+        ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.startswith("description:")
+    )
+    value = json.loads(line.split(":", 1)[1].strip())
+    assert len(value) <= 198
+    assert value.endswith("…")
