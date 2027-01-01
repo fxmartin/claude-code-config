@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.140.7] - 2027-01-01
+
+### Fixed
+
+- fix(fix): verify agent-reported pr_number against the forge (#1006) (#1010)
+
+
 ## [v2.140.6] - 2026-12-31
 
 ### Fixed
