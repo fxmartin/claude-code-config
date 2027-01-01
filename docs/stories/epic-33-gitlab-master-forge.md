@@ -305,8 +305,8 @@ mirror needs it to stay absent, or the mirror token must be allowed to push.
 **Risk Level**: High
 
 ##### Story 33.3-002: Downstream consumers of the GitHub URL
-**User Story**: As FX maintaining `nix-install`, the Codex mirror and the
-pilot docs, I want every consumer of the GitHub clone URL either left on the
+**User Story**: As FX maintaining `nix-install` and the Codex mirror,
+I want every consumer of the GitHub clone URL either left on the
 mirror knowingly or re-pointed at GitLab, so that nothing breaks silently
 when the mirror lags or is retired.
 **Priority**: Should Have
@@ -317,7 +317,7 @@ when the mirror lags or is retired.
   `shared-skills` consumption **When** reviewed **Then** the decision (stay on
   the mirror, or move to the GitLab URL over the tailnet) is recorded and
   implemented, and a rebuild of `home-lab` succeeds.
-- **Given** `README.md`, `docs/onboarding.md`, `docs/pilot-kit/*` and
+- **Given** `README.md`, `docs/onboarding.md` and
   `plugins/autonomous-sdlc/README.md` **When** they name a clone URL **Then**
   they name the master forge and note the mirror.
 - **Given** `controller/tests/test_dashboard.py` and any test fixture using
@@ -325,9 +325,7 @@ when the mirror lags or is retired.
   declared as GitLab.
 
 **Technical Notes**: `rg -n "github.com/fxmartin/claude-code-config"` lists
-six files today. `model-shelf` stays on GitHub (non-goal). LTM pilot
-colleagues cannot reach the tailnet, so the pilot docs must keep the GitHub
-URL and say it is a mirror.
+six files today. `model-shelf` stays on GitHub (non-goal).
 
 **Definition of Done**:
 - [ ] Consumer table committed with a decision per row

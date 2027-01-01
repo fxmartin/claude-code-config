@@ -191,7 +191,7 @@ Items 1–12 are as proposed in September; the status of each is in section 1. I
 | **Reliability agent** (26 Dec) | Three matching exceptions in five minutes open an incident. Observation-only at present; automatic mode can file a reproduce-and-fix job, capped at 3 per project per day, and checks for recurrence after a verified deploy. | None — we have no deploy or runtime surface |
 | **Incident analyst** | The one model call in the supervisor. Picks a remedy from a closed menu, executed only above 0.70 confidence and only after a whitelist check. | Low — worth remembering if `sdlc repair` ever gets a model |
 | **Learned invariants** | Scripts in `.hyqs/invariants/` run after tests on every job. | Low — a project's own CI covers this |
-| **Control map** | Maps ten controls to DORA, ISO 27001:2022, NIS2 and the Cyber Resilience Act, opening with what Hyqs cannot do. Self-authored, unaudited. | Only if the pilot (#305) needs it — see below |
+| **Control map** | Maps ten controls to DORA, ISO 27001:2022, NIS2 and the Cyber Resilience Act, opening with what Hyqs cannot do. Self-authored, unaudited. | No — see below |
 
 ### Recommended additions
 
@@ -209,4 +209,4 @@ Items 1–12 are as proposed in September; the status of each is in section 1. I
 
 - **Coverage-map selection.** It answers a 39-minute suite. Revisit only if a target repo's suite becomes the bottleneck.
 - **Reliability agent and everything under deploy.** Out of scope for the same reason as in section 5.
-- **The control map as a feature.** It is documentation, not mechanism. It becomes worth writing if the five-colleague pilot (#305) runs in a regulated setting, and we would start from a stronger position on one line of it: Hyqs has no named human approval before merge, and we do.
+- **The control map as a feature.** It is documentation, not mechanism. It would become worth writing only if the framework were used in a regulated setting; the five-colleague pilot that might have needed it (#305) was dropped on 2027-01-01. We would start from a stronger position on one line of it: Hyqs has no named human approval before merge, and we do.
