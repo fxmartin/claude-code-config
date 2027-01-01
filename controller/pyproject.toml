@@ -100,6 +100,7 @@ module = [
     "sdlc.parsers",
     "sdlc.portability",
     "sdlc.postmortem",
+    "sdlc.promote",
     "sdlc.progress",
     "sdlc.queue_server",
     "sdlc.queue_worker",

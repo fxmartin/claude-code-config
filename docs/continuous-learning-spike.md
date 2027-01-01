@@ -107,3 +107,13 @@ failures.
 
 The spike code stays as the read-only basis for those steps. No build path
 depends on it.
+
+## Follow-up: promotion (Story 16.1-002)
+
+`sdlc promote-learning <run> <learning-id>` reads the stored report and writes a
+draft `SKILL.md` (or, with `--kind doc`, a best-practices note) under
+`<store>/<repo>/drafts/`. A learning below the confidence gate, 0.5 by default and
+the bar 15 of the 62 real candidates reached, is refused with its score and the
+threshold. The draft is never installed: it is approved by handing it to
+`/create-skill`, whose output goes through a merge request. The cross-run
+aggregation and de-duplication recommended above are not part of that story.
