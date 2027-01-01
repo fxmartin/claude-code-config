@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.142.0] - 2027-01-01
+
+### Added
+
+- feat(continuous-learning): human-gated promotion to a (#16.1-002)
+
+
 ## [v2.141.0] - 2027-01-01
 
 ### Added
