@@ -383,6 +383,24 @@ def change_request_view(
         return None
 
 
+def change_request_find(
+    ledger: "Ledger", story_id: str, source_branch: str, *, runner: Runner | None = None
+) -> ChangeRequest | None:
+    """The open CR whose source is ``source_branch`` on the story's forge, or None.
+
+    Issue #1006: the controller resolves a story's CR from its branch instead of
+    trusting an agent-reported number. Best-effort — never raises.
+    """
+    try:
+        adapter = _cr_adapter(ledger, story_id, runner)
+        if adapter is None:
+            return None
+        return adapter.cr_find(source_branch)
+    except Exception:  # noqa: BLE001 — best-effort; a host hiccup never fails a build
+        log.warning("change_request_find failed for %s", story_id, exc_info=True)
+        return None
+
+
 def change_request_checks(
     ledger: "Ledger", story_id: str, cr_ref: object, *, runner: Runner | None = None
 ) -> ChangeRequestChecks | None:

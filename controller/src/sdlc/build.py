@@ -11507,20 +11507,57 @@ def _adopt_pr(
     result: AgentResult | None,
     current: int | None,
 ) -> int | None:
-    """:func:`_extract_pr`, plus a ``warn`` event when the agent disagrees (#731)."""
+    """:func:`_extract_pr`, plus forge verification when the controller holds none.
+
+    A held number stays authoritative; a disagreeing report logs a ``warn`` (#731).
+    Issue #1006: with no held number the CR is resolved from ``feature/<story>``
+    on the forge; an agent-reported number is adopted only when the forge shows
+    it is that branch's CR; a report the forge contradicts is rejected, and one it
+    cannot check is adopted with a ``warn``.
+    """
     reported = result.data.get("pr_number") if result is not None else None
-    if (
-        current is not None
-        and isinstance(reported, int)
-        and not isinstance(reported, bool)
-        and reported != current
-    ):
+    if not isinstance(reported, int) or isinstance(reported, bool):
+        reported = None
+    if current is not None:
+        if reported is not None and reported != current:
+            ledger.event_log(
+                run_id, story_id, "warn", "controller",
+                f"agent reported pr_number #{reported} but the controller's change "
+                f"request is #{current} — keeping #{current}",
+            )
+        return current
+
+    branch = f"feature/{story_id}"
+    found = build_issue.change_request_find(ledger, story_id, branch)
+    if found is not None and str(found.ref).isdigit():
+        number = int(found.ref)
+        if reported is not None and reported != number:
+            ledger.event_log(
+                run_id, story_id, "warn", "controller",
+                f"agent reported pr_number #{reported} but {branch} has change "
+                f"request #{number} on the forge — using #{number}",
+            )
+        return number
+    if reported is None:
+        return None
+    cr = build_issue.change_request_view(ledger, story_id, reported)
+    if cr is None or not cr.source_branch:
+        # Forge unreachable/unmapped: nothing contradicts the report, and
+        # blocking here would fail runs on a lookup hiccup. Keep it, loudly.
         ledger.event_log(
             run_id, story_id, "warn", "controller",
-            f"agent reported pr_number #{reported} but the controller's change "
-            f"request is #{current} — keeping #{current}",
+            f"agent-reported pr_number #{reported} could not be verified against "
+            f"{branch} on the forge — adopting it unverified",
         )
-    return _extract_pr(result, current)
+        return reported
+    if cr.source_branch == branch:
+        return reported
+    ledger.event_log(
+        run_id, story_id, "warn", "controller",
+        f"agent reported pr_number #{reported} but it is from "
+        f"{cr.source_branch!r}, not {branch} — ignoring it",
+    )
+    return None
 
 
 def _merge_unverified_reason(
